@@ -1,9 +1,16 @@
 name: release
 
-# Push a tag such as v1.0.0 to publish a release with the download zip and the six theme files.
+# Publish a release with the download zip and the six theme files: push a tag such as v1.0.0, or open
+# Actions -> release -> Run workflow and enter the version (the tag is then created on the current main).
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version tag to publish, e.g. v1.0.0
+        required: true
+        default: v1.0.0
 
 permissions:
   contents: write
@@ -23,6 +30,8 @@ jobs:
       - run: python generator/package.py
       - uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ inputs.version || github.ref_name }}
+          target_commitish: ${{ github.sha }}
           body_path: .github/release-notes.md
           files: |
             generator/out/Discord-Telegram-Themes.zip

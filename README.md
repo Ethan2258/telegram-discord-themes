@@ -95,7 +95,7 @@ python generator/fetch_sources.py --latest   # 取上游最新的 Telegram 源�
 sh generator/build.sh                        # 重新生成并校验，没问题再更新 fetch_sources.py 里的固定版本
 ```
 
-发布新版本：推一个 `v*` 标签（如 `v1.1.0`），Actions 会自动打包并发布 Release。
+发布新版本：推一个 `v*` 标签（如 `v1.1.0`），或者在 Actions → release → Run workflow 里填版本号，会自动打包并发布 Release。
 
 ```
 themes/        六个主题文件，按 android / ios / desktop 分
@@ -141,6 +141,6 @@ secondary text and icons 3:1, no stock Telegram blue or green is left, and `them
 The iOS files were checked against Telegram-iOS's theme decoder. Not yet checked screen by screen on real devices.
 
 **Rebuild:** `pip install -r generator/requirements.txt`, then `sh generator/build.sh`
-(or `--check` to verify only). Push a `v*` tag to publish a release.
+(or `--check` to verify only). Push a `v*` tag, or run the release workflow from Actions, to publish a release.
 
 **License:** [MIT](LICENSE). Unofficial; not affiliated with Discord or Telegram.
