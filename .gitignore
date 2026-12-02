@@ -1,0 +1,4 @@
+generator/src/
+generator/out/
+__pycache__/
+.DS_Store

@@ -1,0 +1,31 @@
+name: release
+
+# Push a tag such as v1.0.0 to publish a release with the download zip and the six theme files.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: generator/requirements.txt
+      - run: pip install -r generator/requirements.txt
+      - run: sh generator/build.sh --check
+      - run: python generator/package.py
+      - uses: softprops/action-gh-release@v2
+        with:
+          body_path: .github/release-notes.md
+          files: |
+            generator/out/Discord-Telegram-Themes.zip
+            themes/android/*.attheme
+            themes/ios/*.tgios-theme
+            themes/desktop/*.tdesktop-theme
