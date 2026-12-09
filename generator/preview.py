@@ -119,17 +119,18 @@ def chat_list(P):
     d.rounded_rectangle((20, 122, 150, 162), 20, fill=c(P['accent'], 0x2e))
     d.text((42, 128), '全部', fill=c(P['brand']), font=f(22))
     d.ellipse((96, 129, 122, 155), fill=c(P['accent'])); d.text((104, 129), '4', fill=c(P['on_accent']), font=f(19))
-    d.text((180, 128), '常用', fill=c(P['interactive']), font=f(22))
+    d.text((180, 128), '工作', fill=c(P['interactive']), font=f(22))
     d.ellipse((232, 129, 262, 155), fill=c(P['muted_badge'])); d.text((237, 130), '11', fill=(255, 255, 255), font=f(18))
-    d.text((300, 128), '拼车', fill=c(P['interactive']), font=f(22))
-    d.text((390, 128), '模块/软件', fill=c(P['interactive']), font=f(22))
-    rows = [('Setupの闲聊聚落', 'YangTao: /bin 44173781', '09:33', 18, 'muted', '#f7a8c8'),
-            ('SIMHub官方交流群', '纸船: 因为小白易上手', '09:33', 12, 'muted', '#4f7cff'),
-            ('Project X', '😠: 贴图', '09:32', 1, 'muted', '#8a6a4a'),
+    d.text((300, 128), '朋友', fill=c(P['interactive']), font=f(22))
+    d.text((390, 128), '频道', fill=c(P['interactive']), font=f(22))
+    # made-up chats: no real names or messages in the previews
+    rows = [('设计小组', '小林: 新版图标已经上传', '09:33', 18, 'muted', '#f7a8c8'),
+            ('主题爱好者交流群', '阿杰: 渐变色真好看', '09:33', 12, 'muted', '#4f7cff'),
+            ('周末徒步', '😠: 贴图', '09:32', 1, 'muted', '#8a6a4a'),
             ('我的收藏', 'Discord Retro Raincloud.attheme', '09:32', 0, 'saved', None),
-            ('Nelly', '享受您的西班牙之旅！', '09:30', 2, 'unread', '#f47b67'),
-            ('猫头鹰俱乐部', 'XUWU: 干tm的', '09:31', 1, 'muted', '#222222'),
-            ('Esim.Kim中文交流群', '🍑 ™: 送我 感恩', '09:30', 0, None, '#f3d9ec')]
+            ('Nelly', '明天见！', '09:30', 2, 'unread', '#f47b67'),
+            ('读书会', '小雨: 这周读完第三章', '09:31', 1, 'muted', '#222222'),
+            ('旅行计划', '🍑 小周: 机票订好啦', '09:30', 0, None, '#f3d9ec')]
     y = 184
     for n, m, t, u, kind, av in rows:
         if kind == 'saved':
@@ -139,8 +140,8 @@ def chat_list(P):
             d.ellipse((18, y + 6, 82, y + 70), fill=c(av))
         d.text((98, y + 10), n, fill=c(P['header']), font=f(23))
         d.text((98, y + 44), m, fill=c(P['brand'] if kind == 'saved' else P['muted']), font=f(20))
-        tag = {'Setupの闲聊聚落': ('常用', 'Green'), 'SIMHub官方交流群': ('常用', 'Green'), 'Project X': ('拼车', 'Violet'),
-               'Nelly': ('私聊', 'Blue'), '猫头鹰俱乐部': ('常用', 'Green'), 'Esim.Kim中文交流群': ('模块', 'Orange')}.get(n)
+        tag = {'设计小组': ('工作', 'Green'), '主题爱好者交流群': ('频道', 'Orange'), '周末徒步': ('朋友', 'Violet'),
+               'Nelly': ('私聊', 'Blue'), '读书会': ('朋友', 'Violet'), '旅行计划': ('朋友', 'Violet')}.get(n)
         if tag:
             tc = c(P['names'][tag[1]]); tw = d.textlength(tag[0], font=f(14))
             d.rounded_rectangle((98, y + 70, 98 + tw + 14, y + 90), 6, fill=tc[:3] + (0x33 if P['dark'] else 0x1a,))
@@ -201,7 +202,7 @@ def chat(P):
         d.text((W - 92, y + 54), tm + ' ✓', fill=c(P['out_text2']), font=f(15))
         y += 90
     d.rounded_rectangle((14, y + 6, 360, y + 96), 20, fill=c(P['bubble_in']))
-    d.text((32, y + 14), 'monitor', fill=c(P['names']['Violet']), font=f(19))
+    d.text((32, y + 14), 'Nelly', fill=c(P['names']['Violet']), font=f(19))
     d.text((32, y + 42), '收到啦，晚点试试', fill=c(P['normal']), font=f(21))
     d.text((296, y + 72), '09:40', fill=c(P['muted']), font=f(15))
     # emoji status after the chat title, like the screenshot
@@ -232,15 +233,15 @@ def desktop(P, title):
     im.paste(bg, (420, 60))
     d = ImageDraw.Draw(im, 'RGBA')
     d.rectangle((0, 0, 72, DH), fill=k('sideBarBg'))
-    for i, lab in enumerate(['全部', '常用', '拼车']):
+    for i, lab in enumerate(['全部', '工作', '朋友']):
         y = 20 + i * 76
         if i == 0: d.rectangle((0, y - 6, 72, y + 64), fill=k('sideBarBgActive'))
         i_chat(d, 36, y + 18, k('sideBarIconFgActive') if i == 0 else k('sideBarIconFg'))
         d.text((36 - d.textlength(lab, font=f(14)) / 2, y + 38), lab, fill=k('sideBarTextFgActive') if i == 0 else k('sideBarTextFg'), font=f(14))
     d.rounded_rectangle((86, 14, 406, 48), 17, fill=k('filterInputInactiveBg'))
     d.text((112, 20), '搜索', fill=k('windowSubTextFg'), font=f(18))
-    names = [('Setupの闲聊聚落', 'YangTao: /bin 44173781', 18, False), ('我的收藏', 'Discord Retro Raincloud.attheme', 0, True),
-             ('SIMHub官方交流群', '纸船: 因为小白易上手', 12, False), ('Nelly', '享受您的西班牙之旅！', 2, False), ('Project X', '贴图', 1, False)]
+    names = [('设计小组', '小林: 新版图标已经上传', 18, False), ('我的收藏', 'Discord Retro Raincloud.attheme', 0, True),
+             ('主题爱好者交流群', '阿杰: 渐变色真好看', 12, False), ('Nelly', '明天见！', 2, False), ('周末徒步', '贴图', 1, False)]
     av = ['#f7a8c8', None, '#4f7cff', '#f47b67', '#8a6a4a']
     for i, (n, m, u, act) in enumerate(names):
         y = 62 + i * 72
@@ -310,7 +311,7 @@ def settings(P):
     d.rectangle((0, 110, W, 230), fill=c(P['list']))
     grad_fill(im, (24, 124, 112, 212), 44, P['saved_avatar'][0], P['saved_avatar'][1], vertical=True)
     d = ImageDraw.Draw(im, 'RGBA')
-    d.text((130, 140), 'Zyh', fill=c(P['header']), font=f(26)); d.text((130, 178), '在线', fill=c(P['brand']), font=f(19))
+    d.text((130, 140), '林小雨', fill=c(P['header']), font=f(26)); d.text((130, 178), '在线', fill=c(P['brand']), font=f(19))
     tones = P['tones']
     sections = [[('通知与声音', tones['audio'], '', 'sw1'), ('隐私与安全', tones['location'], '', '>'), ('数据与存储', tones['file'], '1.2 GB', '>')],
                 [('聊天设置', tones['gallery'], '复古雨云', '>'), ('自动夜间模式', tones['poll'], '', 'sw0'), ('语言', tones['contact'], '简体中文', '>')]]

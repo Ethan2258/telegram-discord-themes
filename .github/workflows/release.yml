@@ -33,6 +33,7 @@ jobs:
           tag_name: ${{ inputs.version || github.ref_name }}
           target_commitish: ${{ github.sha }}
           body_path: .github/release-notes.md
+          overwrite_files: true      # re-running a version replaces its files
           files: |
             generator/out/Discord-Telegram-Themes.zip
             themes/android/*.attheme
