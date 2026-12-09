@@ -1,6 +1,6 @@
 name: release
 
-# Publish a release with the download zip and the six theme files: push a tag such as v1.0.0, or open
+# Publish a release with the download zip and the six theme files: push a tag such as v1.1.0, or open
 # Actions -> release -> Run workflow and enter the version (the tag is then created on the current main).
 on:
   push:
@@ -8,9 +8,8 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Version tag to publish, e.g. v1.0.0
+        description: Version tag to publish, e.g. v1.1.0 (an existing version gets its files replaced)
         required: true
-        default: v1.0.0
 
 permissions:
   contents: write

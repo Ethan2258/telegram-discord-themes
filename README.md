@@ -1,6 +1,7 @@
 # Discord 风格 Telegram 主题
 
 [![check](https://github.com/Ethan2258/telegram-discord-themes/actions/workflows/check.yml/badge.svg)](https://github.com/Ethan2258/telegram-discord-themes/actions/workflows/check.yml)
+[![release](https://img.shields.io/github/v/release/Ethan2258/telegram-discord-themes?label=%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC)](https://github.com/Ethan2258/telegram-discord-themes/releases/latest)
 
 把 Discord 的两款渐变主题带到 Telegram：**复古雨云 Retro Raincloud**（浅色）和 **黄昏 Dusk**（深色）。
 Android、iOS、电脑三端都有，聊天背景用的是 Telegram 原生的四色动态渐变，跟 Discord 一样会缓缓流动。
@@ -11,11 +12,12 @@ Android、iOS、电脑三端都有，聊天背景用的是 Telegram 原生的四
 |:---:|:---:|
 | ![复古雨云](previews/preview%20Retro%20Raincloud.png) | ![黄昏](previews/preview%20Dusk.png) |
 
-> 预览图是按主题颜色绘制的示意图，不是真机截图。
+> 预览图是按主题颜色绘制的示意图，不是真机截图；里面的聊天、名字和消息都是虚构的。
 
 ## 下载
 
 **[⬇ Discord-Telegram-Themes.zip](https://github.com/Ethan2258/telegram-discord-themes/releases/latest/download/Discord-Telegram-Themes.zip)**：两款主题、三个平台，按文件夹分好，附安装说明。
+链接总是指向最新版本；历史版本和单独的文件在 [Releases](https://github.com/Ethan2258/telegram-discord-themes/releases)。
 
 也可以只拿自己设备的那个文件：
 
@@ -80,6 +82,15 @@ Telegram 三个客户端的主题格式互不通用，所以每个平台一份�
 
 还没有在真机上逐屏核对过。发现哪里不对，欢迎开 issue 附截图。
 
+## 更新记录
+
+- **v1.0.1**（2026-12-09）：预览图里的聊天、名字和消息换成虚构的。主题配色没有变化。
+- **v1.0.0**（2026-12-09）：首个版本，三端六个主题文件和下载合集。发布前把三端每个颜色项都核对了一遍：
+  - 黄昏主题里贴纸旁的回复、GIF 提示、媒体预览时长原本是近黑色字，几乎看不见，改回白色；
+  - 消息里的「拒绝 / 接受」按钮不再用 Telegram 默认的淡黄、淡绿底，改用主题自己的红和绿；
+  - 未选中的单选圈和复选框、表情面板图标、播放器时间等提到 3:1 以上，输入框占位文字比正文浅一级；
+  - 电脑版的输入框下划线、小关闭叉、滑块轨道，iOS 的占位文字和清除按钮也按同样规则调整。
+
 ## 自己生成
 
 需要 Python 3.10+，以及 `pip install -r generator/requirements.txt`（numpy、Pillow）。
@@ -97,7 +108,8 @@ python generator/fetch_sources.py --latest   # 取上游最新的 Telegram 源�
 sh generator/build.sh                        # 重新生成并校验，没问题再更新 fetch_sources.py 里的固定版本
 ```
 
-发布新版本：推一个 `v*` 标签（如 `v1.1.0`），或者在 Actions → release → Run workflow 里填版本号，会自动打包并发布 Release。
+发布新版本：推一个 `v*` 标签（如 `v1.1.0`），或者在 Actions → release → Run workflow 里填新的版本号，会自动打包并发布 Release。
+用已有的版本号再跑一次，会替换那个版本里的文件。发布后记得在上面的「更新记录」里补一条。
 
 ```
 themes/        六个主题文件，按 android / ios / desktop 分
@@ -126,7 +138,9 @@ Discord's **Retro Raincloud** (light) and **Dusk** (dark) gradient themes for Te
 desktop, with Telegram's native animated 4-colour chat background.
 
 **Download:** [Discord-Telegram-Themes.zip](https://github.com/Ethan2258/telegram-discord-themes/releases/latest/download/Discord-Telegram-Themes.zip)
-(both themes, all three platforms, with an install guide), or a single file from [`themes/`](themes).
+(both themes, all three platforms, with an install guide; always the latest version), or a single file from
+[`themes/`](themes). Older versions are on the [Releases](https://github.com/Ethan2258/telegram-discord-themes/releases) page.
+The previews are drawn from the theme colours, not screenshots; every chat, name and message in them is made up.
 
 **Install:** send the file to Saved Messages, open it on the device, then tap Apply. Each app has its own format:
 `.attheme` for Android, `.tgios-theme` for iOS, `.tdesktop-theme` for Windows, macOS and Linux.
@@ -144,7 +158,13 @@ labels over photos, stickers and GIFs stay light, no stock Telegram blue, green 
 `themes/` matches the generator.
 The iOS files were checked against Telegram-iOS's theme decoder. Not yet checked screen by screen on real devices.
 
+**Changes:** v1.0.1 (2026-12-09) replaces the chats in the previews with made-up ones; colours unchanged.
+v1.0.0 (2026-12-09) is the first release, after a key-by-key review on all three platforms: labels next to stickers and
+GIFs are white again in Dusk, accept / decline buttons in messages use the theme's red and green, and placeholders,
+unchecked controls and small icons were made clearly visible.
+
 **Rebuild:** `pip install -r generator/requirements.txt`, then `sh generator/build.sh`
-(or `--check` to verify only). Push a `v*` tag, or run the release workflow from Actions, to publish a release.
+(or `--check` to verify only). Push a `v*` tag, or run the release workflow from Actions with a new version, to publish a
+release; re-running an existing version replaces its files.
 
 **License:** [MIT](LICENSE). Unofficial; not affiliated with Discord or Telegram.
