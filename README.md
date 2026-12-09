@@ -55,7 +55,8 @@ Telegram 三个客户端的主题格式互不通用，所以每个平台一份�
 - **克制的调色板**：界面颜色收敛到一套设计 token（带色调的中性色阶、强调色阶、红绿橙三组状态色），每个主题约 40 种颜色。
   群聊昵称、头像、文件类型、代码高亮、Premium 渐变也都换成了同一色系的莫兰迪色，没有 Telegram 原版的高饱和蓝绿。
 - **深色界面也跟着变**：图片查看器、语音聊天、通话这些 Telegram 永远画成深色的界面，用的是主题自己的深色和强调色。
-- **读得清**：正文对比度 ≥ 4.5:1，次要文字和图标 ≥ 3:1，三端都逐项检查过；照片上的时间、进度圈保持白色。
+- **读得清**：正文对比度 ≥ 4.5:1，次要文字和图标 ≥ 3:1，三端都逐项检查过；照片、贴纸、GIF 上的时间和回复文字保持白色。
+  输入框占位文字比正文浅一级，未选中的单选圈、复选框清楚可见；同一个元素在浅色和深色主题里用同一种角色色。
 
 | 聊天细节 | 深色界面 |
 |:---:|:---:|
@@ -72,8 +73,9 @@ Telegram 三个客户端的主题格式互不通用，所以每个平台一份�
 - **键名**：每个颜色项都在 Telegram 当前的键表里（Android `ThemeColors.java`、电脑 `colors.palette`），
   没有落回 Telegram 默认蓝色的；iOS 文件的结构和 Telegram-iOS 的主题解码器逐项对过。
 - **格式**：每一行都能被 Telegram 的解析方式读出来。
-- **对比度**：正文、次要文字、图标分别达标；照片上的文字保持浅色。
-- **没有残留**：没有 Telegram 原版的天蓝、绿色（统计图表除外）。
+- **对比度**：正文、次要文字、图标分别达标，占位文字、未选中的单选圈 / 复选框、自己消息里的按钮也在内；
+  照片、贴纸、GIF 上的文字保持浅色。
+- **没有残留**：没有 Telegram 原版的天蓝、绿色（统计图表除外），也没有它默认的淡黄、淡绿底色。
 - **没有漂移**：仓库里的 `themes/` 必须和生成器的输出一致。
 
 还没有在真机上逐屏核对过。发现哪里不对，欢迎开 issue 附截图。
@@ -137,7 +139,9 @@ family, and the screens Telegram always draws dark (media viewer, voice chats, c
 
 **Validation:** CI regenerates the themes from pinned Telegram sources and runs `generator/check.py`: every key exists in
 Telegram's current key lists and none falls back to a stock colour, every line parses, body text reaches 4.5:1 and
-secondary text and icons 3:1, no stock Telegram blue or green is left, and `themes/` matches the generator.
+secondary text and icons 3:1 (placeholders, unchecked radio buttons and checkboxes and in-message buttons included),
+labels over photos, stickers and GIFs stay light, no stock Telegram blue, green or pale default tint is left, and
+`themes/` matches the generator.
 The iOS files were checked against Telegram-iOS's theme decoder. Not yet checked screen by screen on real devices.
 
 **Rebuild:** `pip install -r generator/requirements.txt`, then `sh generator/build.sh`

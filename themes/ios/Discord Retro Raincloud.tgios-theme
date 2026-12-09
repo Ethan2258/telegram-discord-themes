@@ -49,9 +49,9 @@ root:
     accent: 4c5591
     inputFill: e3e8f1
     inputText: 1e2128
-    inputPlaceholderText: 4c5262
+    inputPlaceholderText: 6e7689
     inputIcon: 4c5262
-    inputClearButton: 4c5262
+    inputClearButton: 6e7689
     separator: d5dbe7
   keyboard: light
 list:
@@ -65,7 +65,7 @@ list:
   accent: 4c5591
   highlighted: 606aa9
   destructive: cc4b50
-  placeholderText: 4c5262
+  placeholderText: 6e7689
   itemBlocksBg: eaeef5
   itemModalBlocksBg: eaeef5
   itemHighlightedBg: e3e8f1
@@ -113,19 +113,19 @@ list:
   freeInputField:
     bg: e3e8f1
     stroke: d5dbe7
-    placeholder: 4c5262
+    placeholder: 6e7689
     primary: 1e2128
     control: 4c5262
   freePlainInputField:
     bg: e3e8f1
     stroke: d5dbe7
-    placeholder: 4c5262
+    placeholder: 6e7689
     primary: 1e2128
     control: 4c5262
   mediaPlaceholder: e3e8f1
   scrollIndicator: 664c5262
   pageIndicatorInactive: 804c5262
-  inputClearButton: 4c5262
+  inputClearButton: 6e7689
   itemBarChart:
     color1: 606aa9
     color2: adb1cd
@@ -133,7 +133,7 @@ list:
   itemInputField:
     bg: e3e8f1
     stroke: e3e8f1
-    placeholder: 4c5262
+    placeholder: 6e7689
     primary: 1e2128
     control: 4c5262
   paymentOption:
@@ -416,7 +416,7 @@ chat:
     panelControlDestructive: cc4b50
     inputBg: f6f8fc
     inputStroke: d5dbe7
-    inputPlaceholder_v2: 4c5262
+    inputPlaceholder_v2: 6e7689
     inputText_v2: 1e2128
     inputControl_v2: 4c5262
     actionControlBg: 606aa9
@@ -447,7 +447,7 @@ chat:
     stickersBg: eaeef5
     stickersSectionText: 4c5262
     stickersSearchBg: e3e8f1
-    stickersSearchPlaceholder: 4c5262
+    stickersSearchPlaceholder: 6e7689
     stickersSearchPrimary: 1e2128
     stickersSearchControl: 4c5262
     gifsBg: eaeef5
@@ -485,9 +485,9 @@ actionSheet:
   inputBg: e3e8f1
   inputHollowBg: f6f8fc
   inputBorder: d5dbe7
-  inputPlaceholder: 4c5262
+  inputPlaceholder: 6e7689
   inputText: 1e2128
-  inputClearButton: 4c5262
+  inputClearButton: 6e7689
   checkContent: ffffff
 contextMenu:
   dim: 66000000

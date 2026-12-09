@@ -49,9 +49,9 @@ root:
     accent: {brand}
     inputFill: {search}
     inputText: {normal}
-    inputPlaceholderText: {muted}
+    inputPlaceholderText: {tertiary}
     inputIcon: {muted}
-    inputClearButton: {muted}
+    inputClearButton: {tertiary}
     separator: {divider}
   keyboard: {keyboard}
 list:
@@ -65,7 +65,7 @@ list:
   accent: {brand}
   highlighted: {accent}
   destructive: {danger}
-  placeholderText: {muted}
+  placeholderText: {tertiary}
   itemBlocksBg: {list}
   itemModalBlocksBg: {list}
   itemHighlightedBg: {step}
@@ -113,19 +113,19 @@ list:
   freeInputField:
     bg: {search}
     stroke: {divider}
-    placeholder: {muted}
+    placeholder: {tertiary}
     primary: {normal}
     control: {muted}
   freePlainInputField:
     bg: {search}
     stroke: {divider}
-    placeholder: {muted}
+    placeholder: {tertiary}
     primary: {normal}
     control: {muted}
   mediaPlaceholder: {sunken}
   scrollIndicator: {scroll}
   pageIndicatorInactive: {muted_a}
-  inputClearButton: {muted}
+  inputClearButton: {tertiary}
   itemBarChart:
     color1: {accent}
     color2: {accentSoft}
@@ -133,7 +133,7 @@ list:
   itemInputField:
     bg: {search}
     stroke: {search}
-    placeholder: {muted}
+    placeholder: {tertiary}
     primary: {normal}
     control: {muted}
   paymentOption:
@@ -416,7 +416,7 @@ chat:
     panelControlDestructive: {danger}
     inputBg: {raised}
     inputStroke: {divider}
-    inputPlaceholder_v2: {muted}
+    inputPlaceholder_v2: {tertiary}
     inputText_v2: {normal}
     inputControl_v2: {muted}
     actionControlBg: {accent}
@@ -447,7 +447,7 @@ chat:
     stickersBg: {list}
     stickersSectionText: {muted}
     stickersSearchBg: {sunken}
-    stickersSearchPlaceholder: {muted}
+    stickersSearchPlaceholder: {tertiary}
     stickersSearchPrimary: {normal}
     stickersSearchControl: {muted}
     gifsBg: {list}
@@ -485,9 +485,9 @@ actionSheet:
   inputBg: {sunken}
   inputHollowBg: {raised}
   inputBorder: {divider}
-  inputPlaceholder: {muted}
+  inputPlaceholder: {tertiary}
   inputText: {normal}
-  inputClearButton: {muted}
+  inputClearButton: {tertiary}
   checkContent: {onAccent}
 contextMenu:
   dim: 66000000

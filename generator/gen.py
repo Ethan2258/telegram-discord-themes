@@ -692,9 +692,82 @@ def android_overrides(spec, P):
                   'topicSeparatorText', 'outTranscribeButton'):
             ov['chat_compact_' + k] = T['normal']
         ov['chat_reactionServiceButtonTextSelected'] = T['normal']
+    ov.update(android_details(spec, P, A, ON, BO))
     ov.update(android_dark_ui(spec))
     ov.update(android_identity(spec, P))
     return {k: v for k, v in ov.items() if v is not None and not k.startswith('_')}
+
+
+def android_details(spec, P, A, ON, BO):
+    """Second pass over the small places: one role per element, the same role in both themes."""
+    d = spec['dark']; T = P; TER = P['tertiary']; DG, GN = T['danger'], T['online']
+    # every colour is snapped to a design token afterwards, so pick the token that passes, not an in-between shade
+    text_on_accent = A if contrast(A, P['list']) >= 4.5 else BRAND_DARK
+
+    def tone_on(c, bg, ratio):
+        """Semantic colour on a bubble: itself, its deeper shade (light bubbles) or its pale shade (dark ones)."""
+        if contrast(c, bg) >= ratio:
+            return c
+        return tuple(round(x * 0.55 + 255 * 0.45) for x in c) if _lum(bg) < 0.2 else tuple(round(x * 0.78) for x in c)
+    ov = {
+        # placeholders read as hints, one step quieter than the secondary text around them
+        'windowBackgroundWhiteHintText': TER, 'dialogTextHint': TER, 'dialogSearchHint': TER,
+        'actionBarDefaultSearchPlaceholder': TER, 'chat_messagePanelHint': TER,
+        # quiet labels and icons that had slipped under 3:1 (empty states, emoji panel, player, recorder)
+        'dialogTextGray4': TER, 'dialogEmptyText': TER, 'emptyListPlaceholder': TER,
+        'chat_emojiPanelBackspace': TER, 'chat_emojiPanelEmptyText': TER, 'chat_emojiPanelTrendingDescription': TER,
+        'chat_emojiPanelStickerSetName': TER, 'chat_emojiPanelStickerSetNameIcon': TER,
+        'chat_emojiBottomPanelIcon': TER, 'chat_emojiSearchIcon': TER,
+        'chat_messagePanelCancelInlineBot': TER, 'key_chat_messagePanelVoiceLock': TER, 'chat_recordTime': TER,
+        'chat_inArticleDetailsArrow': TER, 'chat_adminText': TER, 'chat_adminSelectedText': TER,
+        'chat_inSentClock': TER, 'chat_inSentClockSelected': TER, 'chat_inLocationIcon': TER,
+        'player_actionBarTitle': T['normal'], 'player_actionBarSubtitle': T['muted'],
+        'player_actionBarItems': T['interactive'], 'player_time': TER,
+        'chats_date_bold': TER, 'actionBarActionModeReactionText': TER,
+        'chats_messageArchived': TER, 'chats_nameMessageArchived': TER, 'chats_nameMessageArchived_threeLines': TER,
+        # unchecked radio buttons and checkboxes: a visible ring, not a ghost
+        'radioBackground': TER, 'dialogRadioBackground': TER,
+        'checkboxSquareUnchecked': TER, 'dialogCheckboxSquareUnchecked': TER,
+        # accent-coloured text links in settings (Add account, Change number...) at body-text contrast
+        **{k: text_on_accent for k in ('windowBackgroundWhiteBlueText', 'windowBackgroundWhiteBlueText2',
+                                       'windowBackgroundWhiteBlueText3', 'windowBackgroundWhiteBlueText4',
+                                       'windowBackgroundWhiteBlueText5', 'windowBackgroundWhiteBlueText6',
+                                       'windowBackgroundWhiteBlueText7')},
+        # incoming media rows: file and track names in the link colour, performer / phone as secondary text
+        'chat_inFileNameText': T['link'], 'chat_inAudioTitleText': T['brand'],
+        'chat_inAudioPerfomerText': T['muted'], 'chat_inAudioPerfomerSelectedText': T['muted'],
+        'chat_inContactPhoneText': T['muted'], 'chat_inContactPhoneSelectedText': T['muted'],
+        'chat_inQuote': A, 'chat_botSwitchToInlineText': T['brand'],
+        # accept / decline buttons inside messages: the theme's red and green, not Telegram's yellow/green tints
+        'chat_msgIvButtonDangerIn': (*DG, 0x1f), 'chat_msgIvButtonDangerInPressed': (*DG, 0x33),
+        'chat_msgIvButtonDangerInText': tone_on(DG, P['bubble_in'], 4.5),
+        'chat_msgIvButtonSuccessIn': (*GN, 0x1f), 'chat_msgIvButtonSuccessInPressed': (*GN, 0x33),
+        'chat_msgIvButtonSuccessInText': tone_on(GN, P['bubble_in'], 4.5),
+        'chat_msgIvButtonDangerOut': (*DG, 0x26), 'chat_msgIvButtonDangerOutPressed': (*DG, 0x40),
+        'chat_msgIvButtonDangerOutText': tone_on(DG, BO, 4.5),
+        'chat_msgIvButtonSuccessOut': (*GN, 0x26), 'chat_msgIvButtonSuccessOutPressed': (*GN, 0x40),
+        'chat_msgIvButtonSuccessOutText': tone_on(GN, BO, 4.5),
+        # quiz results in your own messages: right is green, wrong is red, as in incoming ones
+        'chat_outPollCorrectAnswer': tone_on(GN, BO, 3), 'chat_outPollWrongAnswer': tone_on(DG, BO, 3),
+        # labels on dark pills over stickers, GIFs and media previews stay white in both themes
+        **{k: WHITE for k in ('chat_stickerNameText', 'chat_stickerReplyLine', 'chat_stickerReplyMessageText',
+                              'chat_stickerReplyNameText', 'chat_stickerViaBotNameText', 'chat_previewDurationText',
+                              'chat_previewGameText', 'chat_gifSaveHintText', 'avatar_text', 'passport_authorizeText',
+                              'returnToCallText')},
+        # glyphs on accent fills match the send / record buttons
+        'chat_recordedVoicePlayPause': ON, 'chat_recordedVoiceProgressInner': ON, 'fastScrollText': ON,
+        # a reaction picked under a sticker or round video looks like one picked inside a bubble
+        'chat_reactionServiceButtonBackgroundSelected': A, 'chat_reactionServiceButtonTextSelected': ON,
+        # leftovers: a shadow is a shadow, the attach grid's photo placeholder is a faint wash, not a fill
+        'groupcreate_sectionShadow': BLACK,
+        'chat_attachPhotoBackground': (0, 0, 0, 0x0c) if not d else (255, 255, 255, 0x0c),
+        'actionBarBrowser': P['list'],
+    }
+    if not d:
+        # light only: the "power saving" style toggle rows and the muted call bar carry white text
+        ov['windowBackgroundUnchecked'] = fill_for_white(TER, 4.5)
+        ov['returnToCallMutedBackground'] = fill_for_white(TER, 4.5)
+    return ov
 
 
 # ---------------------------------------------------------------- always-dark screens
@@ -1082,6 +1155,20 @@ def tdesk_overrides(spec, P):
            enumerate(['file', 'location', 'audio', 'contact'], 1) for sfx in ('Over', 'Selected')},
         **{f'msgFile{i}BgDark': mix(BLACK, parse(spec['tones'][t])[0], 0.3) for i, t in
            enumerate(['file', 'location', 'audio', 'contact'], 1)},
+    })
+    # second pass over the small places, mirroring the Android one
+    TER = P['tertiary']
+    ov.update({
+        'placeholderFg': TER, 'placeholderFgActive': P['muted_badge'],        # hint, then fades while typing
+        'emojiIconFg': TER, 'emojiPanHeaderFg': T['muted'], 'menuSubmenuArrowFg': TER,
+        'boxTitleCloseFg': T['muted'], 'boxTitleAdditionalFg': TER,
+        'msgInReplyBarSelColor': BRAND, 'msgInServiceFgSelected': T['brand'],
+        # slider / player tracks: visible on the window, still quieter than the filled part
+        'sliderBgInactive': parse('#c5ccda' if not d else '#353347')[0],
+        # input underlines and the small clear / close crosses were close to invisible
+        'inputBorderFg': parse('#c5ccda' if not d else '#4a4860')[0],
+        'smallCloseIconFg': P['muted_badge'], 'smallCloseIconFgOver': T['muted'],
+        'activeLineFgError': T['danger'],
     })
     ov.update(tdesk_dark_ui(spec, P))
     ov.update(tdesk_identity(spec, P))

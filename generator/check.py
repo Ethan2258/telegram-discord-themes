@@ -9,8 +9,11 @@ theme_dir defaults to ../themes (one folder per platform); a flat build folder s
 Checks, per theme and platform:
   - keys: every key is one Telegram knows; nothing Telegram would fill with a stock default is missing
   - format: every line parses the way Telegram's loaders parse it
-  - contrast: body text >= 4.5:1, secondary text and icons >= 3:1 on the surface they are drawn on
-  - stock colours: no Telegram sky-blue / green left over (statistics charts excepted)
+  - contrast: body text >= 4.5:1, secondary text and icons >= 3:1 on the surface they are drawn on,
+    including placeholders, unchecked radio buttons / checkboxes and the buttons inside your own messages
+  - media: labels on the dark pills over photos, stickers and GIFs stay light in both themes
+  - stock colours: no Telegram sky-blue / green left over (statistics charts excepted), and none of
+    Telegram's pale default tints (yellow, green, blue) left on a key the theme should colour
 Exits with status 1 if anything fails.
 """
 import colorsys, io, os, re, sys, zipfile
@@ -61,6 +64,19 @@ def stock(rgb):
 
 
 # ------------------------------------------------------------------------------------------ Telegram sources
+def android_stock_tints():
+    """Telegram's own light defaults that carry a colour (pale yellow, green, blue tints...)."""
+    tc = open(os.path.join(SRC, 'ThemeColors.java')).read()
+    names = dict(re.findall(r'colorKeysMap\.put\((key_\w+),\s*"(\w+)"\)', tc))
+    tints = {}
+    for k, v in re.findall(r'defaultColors\[(key_\w+)\]\s*=\s*0x([0-9a-fA-F]{8});', tc):
+        x = int(v, 16)
+        rgb = ((x >> 16) & 255, (x >> 8) & 255, x & 255)
+        if k in names and x >> 24 > 0x30 and max(rgb) - min(rgb) > 12:
+            tints[names[k]] = rgb
+    return tints
+
+
 def android_known():
     tc = open(os.path.join(SRC, 'ThemeColors.java')).read()
     names = dict(re.findall(r'colorKeysMap\.put\((key_\w+),\s*"(\w+)"\)', tc))
@@ -97,12 +113,29 @@ ANDROID_PAIRS = [   # (foreground, background, minimum ratio)
     ('dialogTextBlack', 'dialogBackground', 4.5), ('dialogTextGray', 'dialogBackground', 4.5), ('dialogTextBlue', 'dialogBackground', 3),
     ('text_RedRegular', 'windowBackgroundWhite', 3), ('dialogRoundCheckBoxCheck', 'dialogRoundCheckBox', 3),
     ('chat_outMediaIcon', 'chat_outLoader', 3), ('chat_serviceText', '@service', 3),
+    # placeholders, unchecked controls and accent links in settings
+    ('windowBackgroundWhiteHintText', 'windowBackgroundWhite', 3), ('chat_messagePanelHint', 'chat_messagePanelBackground', 3),
+    ('dialogTextHint', 'dialogBackground', 3), ('radioBackground', 'windowBackgroundWhite', 3),
+    ('checkboxSquareUnchecked', 'windowBackgroundWhite', 3), ('dialogRadioBackground', 'dialogBackground', 3),
+    ('dialogCheckboxSquareUnchecked', 'dialogBackground', 3), ('windowBackgroundWhiteBlueText4', 'windowBackgroundWhite', 4.5),
+    ('windowBackgroundCheckText', 'windowBackgroundChecked', 3), ('chat_emojiPanelBackspace', 'chat_emojiPanelBackground', 3),
+    ('chat_emojiBottomPanelIcon', 'chat_emojiPanelBackground', 3), ('player_time', 'player_background', 3),
+    ('returnToCallText', 'returnToCallBackground', 3), ('passport_authorizeText', 'passport_authorizeBackground', 3),
+    # accept / decline buttons and quiz results inside your own messages
+    ('chat_msgIvButtonDangerOutText', '@out', 4.0), ('chat_msgIvButtonSuccessOutText', '@out', 4.0),
+    ('chat_outPollWrongAnswer', '@out', 3), ('chat_outPollCorrectAnswer', '@out', 2.9),
 ] + [(f'avatar_nameInMessage{c}', bg, 4.5) for c in ('Red', 'Orange', 'Violet', 'Green', 'Cyan', 'Blue', 'Pink')
      for bg in ('chat_inBubble', 'windowBackgroundWhite')]
 # text and icons drawn on dark translucent scrims over photos/video must stay light whatever the theme
 ANDROID_ON_MEDIA = ('chat_mediaTimeText', 'chat_mediaInfoText', 'chat_mediaLoaderPhotoIcon', 'chat_mediaProgress',
-                    'chat_mediaViews', 'chat_mediaSentCheck')
+                    'chat_mediaViews', 'chat_mediaSentCheck', 'chat_previewDurationText', 'chat_previewGameText',
+                    # replies, names and hints on the dark pills next to stickers and GIFs
+                    'chat_stickerNameText', 'chat_stickerReplyLine', 'chat_stickerReplyNameText',
+                    'chat_stickerReplyMessageText', 'chat_stickerViaBotNameText', 'chat_gifSaveHintText')
 DESKTOP_ON_MEDIA = ('msgDateImgFg', 'radialFg', 'historyForwardChooseFg')
+# colourful on purpose in every theme: charts, sold-out ribbons, premium/star gradients, semantic reds and greens
+ANDROID_STOCK_OK = re.compile(r'^(statisticChart\w*|gift_\w*|premium\w*|stars\w*|color_\w*|avatar_\w*|calls_\w*|voipgroup_\w*|'
+                              r'code_\w*)$')
 OUT_BUBBLE = ('chat_outBubble', 'chat_outBubbleGradient', 'chat_outBubbleGradient2', 'chat_outBubbleGradient3')
 WALL = ('chat_wallpaper', 'chat_wallpaper_gradient_to', 'key_chat_wallpaper_gradient_to2', 'key_chat_wallpaper_gradient_to3')
 
@@ -155,6 +188,10 @@ def check_android(name):
     hits = [k for k, c in d.items() if c[3] > 0x30 and stock(c) and not k.startswith(('statisticChart', 'calls_', 'avatar_'))]
     if hits:
         fail(f'android {name}: stock Telegram colours left: {hits}')
+    tints = android_stock_tints()
+    left = [k for k, c in d.items() if tints.get(k) == c[:3] and not ANDROID_STOCK_OK.match(k)]
+    if left:
+        fail(f'android {name}: Telegram tints left unthemed: {left}')
     print(f'  android {name}: {len(seen)} keys, {len(ANDROID_PAIRS)} contrast pairs checked')
 
 
