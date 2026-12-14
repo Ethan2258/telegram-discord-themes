@@ -41,7 +41,7 @@ def screen(n):
     y += 80
     for name, st, k in [('Nelly', '正在說話', 'voipgroup_speakingText'), ('你', '正在聆聽', 'voipgroup_listeningText'), ('Alex', '已靜音', 'voipgroup_lastSeenText')]:
         dr.rounded_rectangle((16, y, W - 16, y + 62), 14, fill=c('voipgroup_inviteMembersBackground'))
-        dr.ellipse((28, y + 10, 70, y + 52), fill=(160, 140, 200))
+        dr.ellipse((28, y + 10, 70, y + 52), fill=tuple((d['avatar_backgroundViolet'][j] + d['avatar_background2Violet'][j]) // 2 for j in range(3)))
         dr.text((84, y + 8), name, fill=c('voipgroup_nameText'), font=F(19))
         dr.text((84, y + 34), st, fill=c(k), font=F(15))
         y += 72

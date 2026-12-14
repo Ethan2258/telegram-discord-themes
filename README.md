@@ -78,12 +78,21 @@ Telegram 三个客户端的主题格式互不通用，所以每个平台一份�
 - **对比度**：正文、次要文字、图标分别达标，占位文字、未选中的单选圈 / 复选框、自己消息里的按钮也在内；
   照片、贴纸、GIF 上的文字保持浅色。
 - **没有残留**：没有 Telegram 原版的天蓝、绿色（统计图表除外），也没有它默认的淡黄、淡绿底色。
+- **不像 Telegram 蓝**：三端每个颜色和 Telegram 自己的几种蓝色都要拉开距离（CIELAB 色差 ΔE ≥ 15），
+  电脑版没写进主题、由客户端内置默认值顶上的颜色也算在内。
 - **没有漂移**：仓库里的 `themes/` 必须和生成器的输出一致。
 
 还没有在真机上逐屏核对过。发现哪里不对，欢迎开 issue 附截图。
 
 ## 更新记录
 
+- **v1.0.2**（2026-12-14）：清掉容易被看成 Telegram 默认蓝的颜色。
+  - 青色、蓝色的默认头像（没设头像的联系人和群）改成莫兰迪青绿和雾紫蓝，原来青色头像的上半截几乎就是 Telegram 的天蓝；
+  - 黄昏的电脑版统计图表原本没写进主题，用的是客户端内置的 Telegram 蓝，现在跟着主题配色；
+  - 电脑版设置页的图标底色、Premium 渐变的起点、语音聊天顶栏也一起调整；
+  - 预览图里的头像改用主题自己的头像渐变，不再画一个亮蓝色的圆。
+  - 如果还在某个界面看到蓝色，多半是 Telegram 写死在代码里、主题管不到的颜色（第三方客户端自己加的界面也常这样）。
+    欢迎开 issue 附截图，能用主题改的都会改。
 - **v1.0.1**（2026-12-09）：预览图里的聊天、名字和消息换成虚构的。主题配色没有变化。
 - **v1.0.0**（2026-12-09）：首个版本，三端六个主题文件和下载合集。发布前把三端每个颜色项都核对了一遍：
   - 黄昏主题里贴纸旁的回复、GIF 提示、媒体预览时长原本是近黑色字，几乎看不见，改回白色；
@@ -154,11 +163,17 @@ family, and the screens Telegram always draws dark (media viewer, voice chats, c
 **Validation:** CI regenerates the themes from pinned Telegram sources and runs `generator/check.py`: every key exists in
 Telegram's current key lists and none falls back to a stock colour, every line parses, body text reaches 4.5:1 and
 secondary text and icons 3:1 (placeholders, unchecked radio buttons and checkboxes and in-message buttons included),
-labels over photos, stickers and GIFs stay light, no stock Telegram blue, green or pale default tint is left, and
+labels over photos, stickers and GIFs stay light, no stock Telegram blue, green or pale default tint is left, no colour
+comes within ΔE 15 of Telegram's own blues (desktop keys left on built-in defaults included), and
 `themes/` matches the generator.
 The iOS files were checked against Telegram-iOS's theme decoder. Not yet checked screen by screen on real devices.
 
-**Changes:** v1.0.1 (2026-12-09) replaces the chats in the previews with made-up ones; colours unchanged.
+**Changes:** v1.0.2 (2026-12-14) removes colours that read as Telegram's default blue: the cyan and blue default
+avatars, Dusk's desktop statistics charts (left on the client's built-in blue), a desktop settings icon, the start of the
+Premium gradient and the voice-chat bar; the previews draw avatars with the theme's own gradients. Blue that remains on
+some screen is most likely hard-coded by Telegram (or by a third-party client) and out of a theme's reach; issues with a
+screenshot are welcome.
+v1.0.1 (2026-12-09) replaces the chats in the previews with made-up ones; colours unchanged.
 v1.0.0 (2026-12-09) is the first release, after a key-by-key review on all three platforms: labels next to stickers and
 GIFs are white again in Dusk, accept / decline buttons in messages use the theme's red and green, and placeholders,
 unchecked controls and small icons were made clearly visible.

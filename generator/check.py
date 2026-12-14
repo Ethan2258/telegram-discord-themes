@@ -12,11 +12,16 @@ Checks, per theme and platform:
   - contrast: body text >= 4.5:1, secondary text and icons >= 3:1 on the surface they are drawn on,
     including placeholders, unchecked radio buttons / checkboxes and the buttons inside your own messages
   - media: labels on the dark pills over photos, stickers and GIFs stay light in both themes
+  - Telegram blue: no colour within 15 CIELAB units of one of Telegram's own blues, on any platform
+    (desktop keys left on their built-in defaults included)
   - stock colours: no Telegram sky-blue / green left over (statistics charts excepted), and none of
     Telegram's pale default tints (yellow, green, blue) left on a key the theme should colour
 Exits with status 1 if anything fails.
 """
 import colorsys, io, os, re, sys, zipfile
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from ramps import de  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, 'src')
@@ -54,6 +59,18 @@ def cr(a, b):
 def over(fg, bg):
     a = fg[3] / 255 if len(fg) > 3 else 1
     return tuple(fg[i] * a + bg[i] * (1 - a) for i in range(3))
+
+
+# Telegram's own blues: Android TELEGRAM_COLOR / TELEGRAM_COLOR_TEXT and their family, desktop defaults, iOS accents
+TELEGRAM_BLUES = [tuple(int(h[i:i + 2], 16) for i in (0, 2, 4)) for h in (
+    '229af0', '298acf', '3e88f7', '4fa9f0', '50a8eb', '2f8cd8', '40a7e3', '168acd', '2ea6ff', '4e9ad4', '3a8ad5',
+    '007aff', '0088ff', '5eb5f7', '64b5ef', '59a4e3', '39a4f5', '327fe5', '58a8ed')]
+BLUE_DE = 15     # CIELAB distance under which a colour reads as Telegram's default blue
+
+
+def telegram_blue(c):
+    """Near enough to one of Telegram's own blues to be taken for the default theme."""
+    return len(c) < 4 or c[3] > 0x60 and min(de(c[:3], b) for b in TELEGRAM_BLUES) < BLUE_DE
 
 
 def stock(rgb):
@@ -188,6 +205,9 @@ def check_android(name):
     hits = [k for k, c in d.items() if c[3] > 0x30 and stock(c) and not k.startswith(('statisticChart', 'calls_', 'avatar_'))]
     if hits:
         fail(f'android {name}: stock Telegram colours left: {hits}')
+    blues = sorted(k for k, c in d.items() if c[3] > 0x60 and telegram_blue(c))
+    if blues:
+        fail(f'android {name}: colours that read as Telegram blue: {blues}')
     tints = android_stock_tints()
     left = [k for k, c in d.items() if tints.get(k) == c[:3] and not ANDROID_STOCK_OK.match(k)]
     if left:
@@ -254,6 +274,9 @@ def check_desktop(name):
             and not k.startswith(('statisticsChart', 'mediaview', 'call', 'groupCall', 'historyPeer', 'settingsIconBg'))]
     if hits:
         fail(f'desktop {name}: stock Telegram colours left: {hits}')
+    blues = sorted(k for k in pal if get(k)[3] > 0x60 and telegram_blue(get(k)))
+    if blues:
+        fail(f'desktop {name}: colours that read as Telegram blue (including built-in defaults): {blues}')
     print(f'  desktop {name}: {len(keys)} keys, {len(DESKTOP_PAIRS)} contrast pairs checked')
 
 
@@ -334,6 +357,9 @@ def check_ios(name):
             and not k.startswith('chart')]
     if hits:
         fail(f'iOS {name}: stock Telegram colours left: {hits}')
+    blues = sorted(k for k, v in leaves.items() if ios_rgba(v) and ios_rgba(v)[3] > 0x60 and telegram_blue(ios_rgba(v)))
+    if blues:
+        fail(f'iOS {name}: colours that read as Telegram blue: {blues}')
     print(f'  iOS {name}: {len(leaves)} values')
 
 

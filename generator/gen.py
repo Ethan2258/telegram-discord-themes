@@ -110,7 +110,7 @@ THEMES = {
         tertiary='#6e7689', selection='#dfe1ef',
         story_ring=['#5b8199', '#8c8ab3'],          # Retro Raincloud's stops, greyed
         # Premium gradient (Premium badge/star, Premium buttons and pages): steel teal -> sky -> lavender
-        premium=['#5a8a9a', '#6a82b8', '#606aa9', '#7468a3', '#86729e'],
+        premium=['#5a8a9a', '#767eb4', '#606aa9', '#7468a3', '#86729e'],
         # wallpaper points (c1 bottom-right, c2 lower-left, c3 top-left, c4 upper-right): strongest blue
         # top-left like Discord's 5.64% stop, lavender band, lighter blue/lavender for movement
         wall_light=['#bfcdd7', '#c9cadc', '#aec0cc', '#cfd2e1'],
@@ -164,14 +164,18 @@ THEMES = {
                    Cyan='#94bcd0', Blue='#a7afd6', Pink='#d0a2c2', Yellow='#d0be90'),
     ),
 }
+# Cyan is a muted teal and Blue a calm periwinkle, so neither reads as Telegram's own sky blue (check.py keeps
+# every colour at least 15 CIELAB units from Telegram's blues)
 AVATAR_TONES = dict(Red='#d06478', Orange='#d58a55', Violet='#8a6fd2', Green='#47a08a',
-                    Cyan='#4593b8', Blue='#6273cc', Pink='#c665b0', Yellow='#c9a046')
+                    Cyan='#4993a2', Blue='#6e6fbc', Pink='#c665b0', Yellow='#c9a046')
+AVATAR_TOP_SHIFT = {'Cyan': 8}      # degrees of hue for the gradient's top; +14 would turn this one sky blue
 
 
 def avatar_pair(tone):
     """Top/bottom of a default-avatar gradient: lighter and hue-shifted on top, deeper at the bottom."""
     h, l, s = colorsys.rgb_to_hls(*[x / 255 for x in parse(tone)[0]])
-    top = colorsys.hls_to_rgb((h + 14 / 360) % 1, min(0.80, l + 0.11), min(1, s * 0.98))
+    shift = next((AVATAR_TOP_SHIFT[k] for k, v in AVATAR_TONES.items() if v == tone and k in AVATAR_TOP_SHIFT), 14)
+    top = colorsys.hls_to_rgb((h + shift / 360) % 1, min(0.80, l + 0.11), min(1, s * 0.98))
     bot = colorsys.hls_to_rgb((h - 6 / 360) % 1, max(0.25, l - 0.05), min(1, s * 1.06))
     return tuple(round(x * 255) for x in top), tuple(round(x * 255) for x in bot)
 BRAND = (0x58, 0x65, 0xf2)
@@ -784,7 +788,7 @@ def dark_ui(spec):
     else:                  # Retro Raincloud: slate in the theme's blue-grey tint
         R = dict(bar='#13161c', bg='#1a1e26', raised='#222731', field='#2a303b', ripple='#353c49', line='#4a5263',
                  text='#f6f8fc', soft='#c5ccda', sub='#a8b0c1', icon='#8a93a6',
-                 accent='#a7aee0', accent_mid='#6c76b8', sky='#6f9cbd', violet='#8e84c2', rose='#a8768b',
+                 accent='#a7aee0', accent_mid='#6c76b8', sky='#7a9cb8', violet='#8e84c2', rose='#a8768b',
                  green='#8fcca9', green_mid='#56a07c', teal='#5c9a9c', red='#ec8a83', red_mid='#cf5d5c')
     return {k: parse(v)[0] for k, v in R.items()}
 
@@ -837,7 +841,7 @@ def android_dark_ui(spec):
         'voipgroup_overlayAlertGradientMuted': m('sky', 'bar', 0.45), 'voipgroup_overlayAlertGradientMuted2': m('accent_mid', 'bar', 0.35),
         'voipgroup_overlayAlertGradientUnmuted': m('teal', 'bar', 0.5), 'voipgroup_overlayAlertGradientUnmuted2': m('accent_mid', 'bar', 0.35),
         'voipgroup_overlayAlertMutedByAdmin': m('violet', 'bar', 0.55), 'voipgroup_overlayAlertMutedByAdmin2': m('accent_mid', 'bar', 0.35),
-        'voipgroup_topPanelBlue1': m('sky', 'accent_mid', 0.55), 'voipgroup_topPanelBlue2': _r(R['accent_mid']),
+        'voipgroup_topPanelBlue1': m('sky', 'accent_mid', 0.25), 'voipgroup_topPanelBlue2': _r(R['accent_mid']),
         'voipgroup_topPanelGreen1': _r(R['green_mid']), 'voipgroup_topPanelGreen2': _r(R['teal']),
         'voipgroup_topPanelGray': _r(R['icon']),
     }
@@ -880,12 +884,12 @@ def tdesk_dark_ui(spec, P):
 
 # identity colours Telegram keeps outside the accent (colour pickers, story rings, call arrows): Morandi versions
 IDENTITY = {
-    False: dict(color_lightblue='#6b9cc9', color_blue='#6273b8', color_green='#5a9e73', color_lightgreen='#86a95a',
+    False: dict(color_lightblue='#7f9dbd', color_blue='#6273b8', color_green='#5a9e73', color_lightgreen='#86a95a',
                 color_red='#cf6064', color_orange='#d0864f', color_yellow='#c49a3e', color_purple='#8a72c4',
                 color_cyan='#4f9fa3', stories_circle_closeFriends1='#93bf6a', stories_circle_closeFriends2='#4f9f72',
                 stories_circle_live1='#e3806e', stories_circle_live2='#cf5d72',
                 file_red='#c9646a', file_yellow='#cf9a55', file_green='#5a9a78', file_blue='#5a849c'),
-    True: dict(color_lightblue='#86acd4', color_blue='#8590cc', color_green='#74b48a', color_lightgreen='#9cbc72',
+    True: dict(color_lightblue='#93aecb', color_blue='#8590cc', color_green='#74b48a', color_lightgreen='#9cbc72',
                color_red='#de716a', color_orange='#dc976a', color_yellow='#d2b064', color_purple='#a38bd6',
                color_cyan='#6fb4b4', stories_circle_closeFriends1='#b4d48a', stories_circle_closeFriends2='#6cb88e',
                stories_circle_live1='#ec907e', stories_circle_live2='#de7088',
@@ -1209,9 +1213,14 @@ def build_desktop(spec, P):
     if spec['dark']:
         # keys Telegram's Night file lacks whose light default is a literal colour: write a dusk version
         for k, v in light_base:
-            if k in keys or k in ov or not v.startswith('#') or PROTECT.search(k):
+            if k in keys or k in ov or not v.startswith('#'):
                 continue
             rgb, a = parse(v)
+            if k.startswith('statisticsChartLine'):     # chart lines keep their lightness; only the blues move
+                lines.append(f'{k}: {hexc(recolor(rgb, spec, k))};')
+                continue
+            if PROTECT.search(k):
+                continue
             argb = darkify((a << 24) | (rgb[0] << 16) | (rgb[1] << 8) | rgb[2], spec, k)
             lines.append(f'{k}: {hexc(((argb >> 16) & 255, (argb >> 8) & 255, argb & 255))}'
                          + ('' if a == 255 else '%02x' % a) + ';')

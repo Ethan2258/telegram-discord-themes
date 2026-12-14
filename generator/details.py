@@ -47,7 +47,7 @@ def screen(n):
     dr = ImageDraw.Draw(im, 'RGBA')
     # header
     dr.rectangle((0, 0, W, 96), fill=a(d['actionBarDefault'], 255))
-    dr.ellipse((60, 20, 112, 72), fill=(244, 123, 103))
+    dr.ellipse((60, 20, 112, 72), fill=tuple((d['avatar_backgroundRed'][j] + d['avatar_background2Red'][j]) // 2 for j in range(3)))
     dr.text((126, 22), 'Nelly', fill=d['actionBarDefaultTitle'][:3], font=F(24))
     dr.text((126, 56), '正在输入…', fill=d['chat_status'][:3], font=F(17))
     # pinned bar

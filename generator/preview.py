@@ -42,6 +42,27 @@ def grad_fill(im, box, r, c0, c1, vertical=False):
     im.paste(g, (x0, y0), m)
 
 
+def theme_keys(P):
+    """Colours of the theme's Android file, so mock avatars use the theme's own avatar gradients."""
+    name = next(d['android'] for d in pal.values() if d['P'] is P)
+    out = {}
+    for line in open(os.path.join(OUT, name), encoding='utf-8'):
+        k, _, v = line.strip().partition('=#')
+        if v:
+            out[k] = '#' + v[2:8]
+    return out
+
+
+def avatar(im, box, P, tone, letter, size=24):
+    """A default avatar as Telegram draws it: the theme's two-colour gradient and a white initial."""
+    K = theme_keys(P)
+    grad_fill(im, box, (box[2] - box[0]) // 2, K['avatar_background' + tone], K['avatar_background2' + tone], vertical=True)
+    d = ImageDraw.Draw(im, 'RGBA')
+    cx, cy = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
+    tw = d.textlength(letter, font=f(size))
+    d.text((cx - tw / 2, cy - size * 0.6), letter, fill=(255, 255, 255), font=f(size))
+
+
 def freeform(cols, w, h):
     """Telegram's free-form gradient (port of image.cpp generateGradient, phase 0)."""
     pts = [(0.80, 0.90), (0.35, 0.75), (0.20, 0.10), (0.65, 0.25)]
@@ -124,20 +145,22 @@ def chat_list(P):
     d.text((300, 128), '朋友', fill=c(P['interactive']), font=f(22))
     d.text((390, 128), '频道', fill=c(P['interactive']), font=f(22))
     # made-up chats: no real names or messages in the previews
-    rows = [('设计小组', '小林: 新版图标已经上传', '09:33', 18, 'muted', '#f7a8c8'),
-            ('主题爱好者交流群', '阿杰: 渐变色真好看', '09:33', 12, 'muted', '#4f7cff'),
-            ('周末徒步', '😠: 贴图', '09:32', 1, 'muted', '#8a6a4a'),
+    # avatar = the theme's default-avatar colour for that chat (Telegram picks one of seven by chat id)
+    rows = [('设计小组', '小林: 新版图标已经上传', '09:33', 18, 'muted', 'Pink'),
+            ('主题爱好者交流群', '阿杰: 渐变色真好看', '09:33', 12, 'muted', 'Blue'),
+            ('周末徒步', '😠: 贴图', '09:32', 1, 'muted', 'Orange'),
             ('我的收藏', 'Discord Retro Raincloud.attheme', '09:32', 0, 'saved', None),
-            ('Nelly', '明天见！', '09:30', 2, 'unread', '#f47b67'),
-            ('读书会', '小雨: 这周读完第三章', '09:31', 1, 'muted', '#222222'),
-            ('旅行计划', '🍑 小周: 机票订好啦', '09:30', 0, None, '#f3d9ec')]
+            ('Nelly', '明天见！', '09:30', 2, 'unread', 'Red'),
+            ('读书会', '小雨: 这周读完第三章', '09:31', 1, 'muted', 'Green'),
+            ('旅行计划', '🍑 小周: 机票订好啦', '09:30', 0, None, 'Cyan')]
     y = 184
     for n, m, t, u, kind, av in rows:
         if kind == 'saved':
             grad_fill(im, (18, y + 6, 82, y + 70), 32, P['saved_avatar'][0], P['saved_avatar'][1], vertical=True)
             d = ImageDraw.Draw(im, 'RGBA'); i_bookmark(d, 50, y + 38, (255, 255, 255))
         else:
-            d.ellipse((18, y + 6, 82, y + 70), fill=c(av))
+            avatar(im, (18, y + 6, 82, y + 70), P, av, n[0], 26)
+            d = ImageDraw.Draw(im, 'RGBA')
         d.text((98, y + 10), n, fill=c(P['header']), font=f(23))
         d.text((98, y + 44), m, fill=c(P['brand'] if kind == 'saved' else P['muted']), font=f(20))
         tag = {'设计小组': ('工作', 'Green'), '主题爱好者交流群': ('频道', 'Orange'), '周末徒步': ('朋友', 'Violet'),
@@ -162,7 +185,9 @@ def chat_list(P):
     d.ellipse((134, H - 116, 158, H - 92), fill=c(P['accent'])); d.text((141, H - 116), '4', fill=c(P['on_accent']), font=f(16))
     for x, lab, ic in ((222, '联络人', i_person), (322, '设定', i_gear), (420, '资料页', None)):
         if ic: ic(d, x, H - 94, c(P['interactive']))
-        else: d.ellipse((x - 14, H - 108, x + 14, H - 80), fill=c('#e0453a'))
+        else:
+            avatar(im, (x - 14, H - 108, x + 14, H - 80), P, 'Violet', '林', 14)
+            d = ImageDraw.Draw(im, 'RGBA')
         d.text((x - d.textlength(lab, font=f(15)) / 2, H - 78), lab, fill=c(P['interactive']), font=f(15))
     return im
 
@@ -242,13 +267,15 @@ def desktop(P, title):
     d.text((112, 20), '搜索', fill=k('windowSubTextFg'), font=f(18))
     names = [('设计小组', '小林: 新版图标已经上传', 18, False), ('我的收藏', 'Discord Retro Raincloud.attheme', 0, True),
              ('主题爱好者交流群', '阿杰: 渐变色真好看', 12, False), ('Nelly', '明天见！', 2, False), ('周末徒步', '贴图', 1, False)]
-    av = ['#f7a8c8', None, '#4f7cff', '#f47b67', '#8a6a4a']
+    av = ['Pink', None, 'Blue', 'Red', 'Orange']
     for i, (n, m, u, act) in enumerate(names):
         y = 62 + i * 72
         hov = (i == 3)
         if act: d.rectangle((72, y, 420, y + 72), fill=k('dialogsBgActive'))
         if hov: d.rectangle((72, y, 420, y + 72), fill=k('dialogsBgOver'))
-        if av[i]: d.ellipse((86, y + 10, 138, y + 62), fill=c(av[i]))
+        if av[i]:
+            avatar(im, (86, y + 10, 138, y + 62), P, av[i], n[0], 22)
+            d = ImageDraw.Draw(im, 'RGBA')
         else:
             d.ellipse((86, y + 10, 138, y + 62), fill=c(P['saved_avatar'][1])); i_bookmark(d, 112, y + 36, (255, 255, 255))
         d.text((152, y + 12), n, fill=k('dialogsNameFgActive') if act else k('dialogsNameFg'), font=f(19))
