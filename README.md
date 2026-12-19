@@ -70,7 +70,7 @@ Telegram 三个客户端的主题格式互不通用，所以每个平台一份�
 
 ## 校验
 
-每次提交，GitHub Actions 都会从固定版本的 Telegram 源文件重新生成主题，再用 `generator/check.py` 检查：
+每次提交，GitHub Actions 都会从固定版本的 Telegram 源文件重新生成主题，再用内置校验器（`tg-theme check`）检查：
 
 - **键名**：每个颜色项都在 Telegram 当前的键表里（Android `ThemeColors.java`、电脑 `colors.palette`），
   没有落回 Telegram 默认蓝色的；iOS 文件的结构和 Telegram-iOS 的主题解码器逐项对过。
@@ -102,19 +102,20 @@ Telegram 三个客户端的主题格式互不通用，所以每个平台一份�
 
 ## 自己生成
 
-需要 Python 3.10+，以及 `pip install -r generator/requirements.txt`（numpy、Pillow）。
-渲染预览图还要文泉驿正黑、DejaVu Sans 和 Noto Color Emoji 字体（Debian / Ubuntu：`fonts-wqy-zenhei fonts-dejavu-core fonts-noto-color-emoji`）。
+主题编译、对比度修复、全量校验、4 点自由渐变壁纸渲染与压缩打包均由 `generator/` 下的纯 Rust CLI（`tg-theme`）完成，只需安装 Rust stable 工具链（`cargo`），无需任何 Python 依赖。
+仅当需要额外重绘 `previews/` 离线示意图时，才需安装 Python 3.10+、numpy、Pillow 与文泉驿正黑 / DejaVu Sans / Noto Color Emoji 字体（Debian / Ubuntu：`fonts-wqy-zenhei fonts-dejavu-core fonts-noto-color-emoji`）。
 
 ```sh
-sh generator/build.sh           # 生成 → 校验 → 预览图 → 写入 themes/ 和 previews/ → 打包 zip
-sh generator/build.sh --check   # 只生成和校验，并确认 themes/ 是最新的（CI 用这个）
+sh generator/build.sh              # 生成 → 校验 → 写入 themes/ → 打包 zip
+sh generator/build.sh --check      # 只生成和校验，并确认 themes/ 是最新的（CI 用这个）
+sh generator/build.sh --previews   # 同时通过 generator/previews/*.py 重绘预览图并写入 previews/
 ```
 
-改颜色从 `generator/gen.py` 顶部的 `THEMES` 开始。想跟上 Telegram 新增的颜色项：
+改颜色从 `generator/src/spec.rs` 顶部的 `all_themes()` 开始。想跟上 Telegram 新增的颜色项：
 
 ```sh
-python generator/fetch_sources.py --latest   # 取上游最新的 Telegram 源文件
-sh generator/build.sh                        # 重新生成并校验，没问题再更新 fetch_sources.py 里的固定版本
+cargo run --manifest-path generator/Cargo.toml --release -- fetch --latest   # 取上游最新的 Telegram 源文件
+sh generator/build.sh                                                        # 重新生成并校验，没问题再更新 generator/src/fetch.rs 里的固定版本
 ```
 
 发布新版本：推一个 `v*` 标签（如 `v1.1.0`），或者在 Actions → release → Run workflow 里填新的版本号，会自动打包并发布 Release。
@@ -124,15 +125,19 @@ sh generator/build.sh                        # 重新生成并校验，没问题
 themes/        六个主题文件，按 android / ios / desktop 分
 previews/      预览图
 generator/
-  gen.py             主题规格和三个平台的生成器
-  ramps.py           设计 token 与颜色吸附
-  fixers.py          前景/背景配对与对比度修复（autopair.py 按名字配对）
-  check.py           校验
-  fetch_sources.py   下载固定版本的 Telegram 源文件
-  package.py         打包下载用的 zip
+  Cargo.toml, Cargo.lock     Rust 工程配置与锁文件（二进制名：tg-theme）
+  src/
+    main.rs                  命令行入口（fetch / gen / check / package）
+    spec.rs, color.rs        主题规格、调色板计算、重着色与自由渐变壁纸渲染
+    gen.rs, gen_android.rs, gen_desktop.rs, gen_ios.rs   三端主题生成器
+    ramps.rs                 设计 token 与 CIELAB 颜色吸附
+    fixers.rs, autopair.rs   前景/背景配对与三端对比度自动修复
+    check.rs                 全量校验与逐字节 / 壁纸逐像素基准比对
+    fetch.rs                 下载固定版本的 Telegram 上游源文件
+    package.rs               确定性打包下载用的 zip
   ios_template.tgios-theme   iOS 主题模板
-  preview.py, details.py, darkui.py, swatch.py, bubbles.py, circles.py   预览图
-  build.sh           一条命令跑完以上流程
+  previews/                  可选离线预览图渲染脚本（preview.py、details.py、darkui.py 等）
+  build.sh                   一条命令跑完以上流程
 ```
 
 ## 许可
@@ -160,7 +165,7 @@ Background only: [Retro Raincloud](https://t.me/bg/bfcdd7~c9cadc~aec0cc~cfd2e1),
 a small token set (about 40 per theme), identity colours such as names, avatars and code highlighting use one muted
 family, and the screens Telegram always draws dark (media viewer, voice chats, calls) follow the theme too.
 
-**Validation:** CI regenerates the themes from pinned Telegram sources and runs `generator/check.py`: every key exists in
+**Validation:** CI regenerates the themes from pinned Telegram sources and runs `tg-theme check`: every key exists in
 Telegram's current key lists and none falls back to a stock colour, every line parses, body text reaches 4.5:1 and
 secondary text and icons 3:1 (placeholders, unchecked radio buttons and checkboxes and in-message buttons included),
 labels over photos, stickers and GIFs stay light, no stock Telegram blue, green or pale default tint is left, no colour
@@ -178,8 +183,7 @@ v1.0.0 (2026-12-09) is the first release, after a key-by-key review on all three
 GIFs are white again in Dusk, accept / decline buttons in messages use the theme's red and green, and placeholders,
 unchecked controls and small icons were made clearly visible.
 
-**Rebuild:** `pip install -r generator/requirements.txt`, then `sh generator/build.sh`
-(or `--check` to verify only). Push a `v*` tag, or run the release workflow from Actions with a new version, to publish a
+**Rebuild:** `sh generator/build.sh` (requires a Rust toolchain; pass `--check` to verify only, or `--previews` with Python + numpy + Pillow + fonts to redraw the mockup PNGs). Push a `v*` tag, or run the release workflow from Actions with a new version, to publish a
 release; re-running an existing version replaces its files.
 
 **License:** [MIT](LICENSE). Unofficial; not affiliated with Discord or Telegram.

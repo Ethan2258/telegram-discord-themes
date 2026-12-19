@@ -15,10 +15,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: dtolnay/rust-toolchain@stable
         with:
-          python-version: '3.13'
-          cache: pip
-          cache-dependency-path: generator/requirements.txt
-      - run: pip install -r generator/requirements.txt
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: generator
+      - run: cargo fmt --manifest-path generator/Cargo.toml --check
+      - run: cargo clippy --manifest-path generator/Cargo.toml --all-targets --locked -- -D warnings
+      - run: cargo test --manifest-path generator/Cargo.toml --locked
       - run: sh generator/build.sh --check

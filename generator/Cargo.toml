@@ -1,0 +1,14 @@
+[package]
+name = "tg-theme"
+version = "1.0.2"
+edition = "2021"
+license = "MIT"
+description = "Discord Retro Raincloud & Dusk theme compiler, contrast fixer, validator and packager for Telegram"
+
+[dependencies]
+image = { version = "0.25", default-features = false, features = ["jpeg"] }
+indexmap = { version = "2.7", features = ["serde"] }
+regex = "1.11"
+serde_json = { version = "1.0", features = ["preserve_order"] }
+ureq = { version = "2.12", default-features = false, features = ["tls"] }
+zip = { version = "2.2", default-features = false, features = ["deflate"] }

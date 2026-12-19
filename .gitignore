@@ -1,4 +1,5 @@
-generator/src/
+generator/upstream/
+generator/target/
 generator/out/
 __pycache__/
 .DS_Store
