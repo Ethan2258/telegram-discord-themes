@@ -234,7 +234,7 @@ impl Snapper {
     fn family_f(&self, rgb: RgbF) -> Option<&[Rgb]> {
         let (ll, aa, bb) = lab_f(rgb);
         let chroma = aa.hypot(bb);
-        if chroma < 6.0 || ll < 4.0 || ll > 98.5 {
+        if chroma < 6.0 || !(4.0..=98.5).contains(&ll) {
             return Some(&self.neutral);
         }
         let (h, _, _) = rgb_to_hls(rgb[0] / 255.0, rgb[1] / 255.0, rgb[2] / 255.0);
