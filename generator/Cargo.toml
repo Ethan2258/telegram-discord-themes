@@ -10,5 +10,5 @@ image = { version = "0.25", default-features = false, features = ["jpeg"] }
 indexmap = { version = "2.7", features = ["serde"] }
 regex = "1.11"
 serde_json = { version = "1.0", features = ["preserve_order"] }
-ureq = { version = "2.12", default-features = false, features = ["tls", "native-certs", "proxy-from-env"] }
-zip = { version = "2.2", default-features = false, features = ["deflate"] }
+ureq = { version = "3.6", default-features = false, features = ["rustls", "platform-verifier", "win-system-proxy"] }
+zip = { version = "9.0.5", default-features = false, features = ["deflate"] }

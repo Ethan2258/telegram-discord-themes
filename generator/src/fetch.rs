@@ -5,6 +5,8 @@ use std::path::Path;
 use std::thread;
 use std::time::Duration;
 
+use ureq::tls::{RootCerts, TlsConfig};
+use ureq::Agent;
 use zip::ZipArchive;
 
 struct SourceFile {
@@ -47,9 +49,15 @@ const FILES: &[SourceFile] = &[
 ];
 
 fn download_with_fallback(repo: &str, git_ref: &str, path: &str) -> Result<Vec<u8>, String> {
-    let agent = ureq::AgentBuilder::new()
-        .timeout(Duration::from_secs(60))
-        .build();
+    let agent = Agent::config_builder()
+        .timeout_global(Some(Duration::from_secs(60)))
+        .tls_config(
+            TlsConfig::builder()
+                .root_certs(RootCerts::PlatformVerifier)
+                .build(),
+        )
+        .build()
+        .new_agent();
     let urls = [
         format!("https://raw.githubusercontent.com/{repo}/{git_ref}/{path}"),
         format!("https://fastly.jsdelivr.net/gh/{repo}@{git_ref}/{path}"),
@@ -60,12 +68,12 @@ fn download_with_fallback(repo: &str, git_ref: &str, path: &str) -> Result<Vec<u
         for attempt in 0..3 {
             match agent
                 .get(url)
-                .set("User-Agent", "tg-theme-generator/1.0")
+                .header("User-Agent", "tg-theme-generator/1.0")
                 .call()
             {
                 Ok(resp) => {
                     let mut buf = Vec::new();
-                    if let Err(err) = resp.into_reader().read_to_end(&mut buf) {
+                    if let Err(err) = resp.into_body().into_reader().read_to_end(&mut buf) {
                         errors.push(format!("{url}: {err}"));
                     } else {
                         return Ok(buf);

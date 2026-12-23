@@ -509,7 +509,7 @@ fn check_desktop(
     let data = fs::read(&path).map_err(|e| format!("failed to read {}: {e}", path.display()))?;
     let mut z = ZipArchive::new(Cursor::new(&data)).map_err(|e| e.to_string())?;
     let mut names: Vec<String> = (0..z.len())
-        .map(|i| z.by_index(i).unwrap().name().to_string())
+        .map(|i| z.by_index(i).unwrap().name().unwrap().into_owned())
         .collect();
     names.sort();
     if names != ["background.jpg", "colors.tdesktop-theme"] {
