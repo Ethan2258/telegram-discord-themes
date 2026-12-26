@@ -9,7 +9,7 @@ use regex::Regex;
 use crate::color::{mix, parse_hex_rgb, py_round_u8, rgb_to_f, Rgb, RgbF, BLACK, WHITE};
 use crate::fixers::fix_ios;
 use crate::ramps::Snapper;
-use crate::spec::{fill_for_white, Palette, ThemeSpec};
+use crate::spec::{fill_for_white, tone_on_out, Palette, ThemeSpec};
 
 fn ios_hex_rgb(rgb: RgbF, alpha: Option<u8>) -> String {
     let r = py_round_u8(rgb[0]);
@@ -84,16 +84,53 @@ pub fn build_ios(
     let warn_base = rgb_to_f(parse_hex_rgb(if !d { "#e3a23b" } else { "#f0b85c" }));
     vars.insert(
         "warnFill",
-        ios_hex_rgb(fill_for_white(warn_base, 3.2), None),
+        ios_hex_rgb(fill_for_white(warn_base, 3.7), None),
     );
     vars.insert(
         "onlineFill",
-        ios_hex_rgb(fill_for_white(p.get("online"), 3.2), None),
+        ios_hex_rgb(fill_for_white(p.get("online"), 3.7), None),
     );
     vars.insert(
         "dangerFill",
-        ios_hex_rgb(fill_for_white(p.get("danger"), 3.2), None),
+        ios_hex_rgb(fill_for_white(p.get("danger"), 4.4), None),
     );
+    // 压白字的底色、当文字用的红和绿、设置页的卡片
+    for (name, token) in [
+        ("fill", "fill"),
+        ("dangerText", "danger_text"),
+        ("onlineText", "online_text"),
+        ("faint", "faint"),
+        ("card", "card"),
+    ] {
+        vars.insert(name, ios_hex_rgb(p.get(token), None));
+    }
+    vars.insert(
+        "blocks",
+        ios_hex_rgb(if d { p.get("sunken") } else { step }, None),
+    );
+    vars.insert(
+        "modalBlocks",
+        ios_hex_rgb(if d { base } else { step }, None),
+    );
+    vars.insert("modalCard", ios_hex_rgb(p.get("raised"), None));
+    vars.insert(
+        "dangerOut",
+        ios_hex_rgb(tone_on_out(spec, p.get("danger"), 3.0), None),
+    );
+    vars.insert(
+        "onlineOut",
+        ios_hex_rgb(tone_on_out(spec, p.get("online"), 3.0), None),
+    );
+    // 密码锁界面的标题、数字和按钮文字在 Telegram-iOS 里写死为白色（PasscodeEntryControllerNode），
+    // 所以浅色主题这里也必须用深底，不能跟着壁纸走
+    let pass = if d {
+        ["#323c53", "#2d2839", "#4a4e6e"]
+    } else {
+        ["#5d7396", "#4f578c", "#7480ad"]
+    };
+    vars.insert("passTop", ios_hex_str(pass[0], None));
+    vars.insert("passBottom", ios_hex_str(pass[1], None));
+    vars.insert("passButton", ios_hex_str(pass[2], None));
     vars.insert("accentSoft", ios_hex_rgb(mix(a, base, 0.4), None));
     vars.insert("accentFaint", ios_hex_rgb(a, Some(0x2e)));
     vars.insert("online", ios_hex_rgb(p.get("online"), None));
@@ -118,7 +155,7 @@ pub fn build_ios(
         "pinned",
         ios_hex_rgb(mix(if !d { BLACK } else { WHITE }, base, 0.02), None),
     );
-    vars.insert("selected", ios_hex_rgb(mix(a, base, 0.2), None));
+    vars.insert("selection", ios_hex_str(spec.selection, None));
     vars.insert("divider", ios_hex_rgb(p.get("divider"), None));
     vars.insert("sectionSep", ios_hex_rgb(p.get("divider"), None));
     vars.insert(
@@ -169,8 +206,6 @@ pub fn build_ios(
                 .join(" ")
         ),
     );
-    vars.insert("w0", ios_hex_str(&wall4[0], None));
-    vars.insert("w3", ios_hex_str(&wall4[2], None));
 
     let tpl = fs::read_to_string(gen_dir.join("ios_template.tgios-theme"))
         .map_err(|e| format!("failed to read ios_template.tgios-theme: {e}"))?;
@@ -183,7 +218,8 @@ pub fn build_ios(
     let line_re = LINE_RE.get_or_init(|| Regex::new(r"^(\s*)(\w+):\s*(\S*)$").unwrap());
     let skip_path_re = SKIP_PATH_RE.get_or_init(|| {
         Regex::new(concat!(
-            r"(^chart\.|defaultWallpaper|bgList|outgoing\.bubble\.with\w+\.(bg|gradientBg)$|",
+            r"(^chart\.|defaultWallpaper|bgList|outgoing\.bubble\.with\w+\.(bg|gradientBg|highlightedBg)$|",
+            r"outgoing\.mediaControlInnerBg$|storyUnseen\.|",
             r"passcode|serviceMessage|actionButtonsBg|shareButtonBg|stickerPlaceholder|disclosureActions)"
         ))
         .unwrap()

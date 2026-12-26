@@ -6,13 +6,13 @@ intro:
   primaryText: {header}
   accentText: {brand}
   disabledText: {muted}
-  startButton: {accent}
+  startButton: {fill}
   dot: {muted}
 passcode:
   bg:
-    top: {w0}
-    bottom: {w3}
-  button: {raised}
+    top: {passTop}
+    bottom: {passBottom}
+  button: {passButton}
 root:
   statusBar: {statusBar}
   tabBar:
@@ -22,8 +22,8 @@ root:
     selectedIcon: {accent}
     text: {interactive}
     selectedText: {brand}
-    badgeBackground: {accent}
-    badgeStroke: {accent}
+    badgeBackground: {fill}
+    badgeStroke: {fill}
     badgeText: {onAccent}
   navBar:
     button: {brand}
@@ -35,8 +35,8 @@ root:
     background: {list_a}
     opaqueBackground: {list}
     separator: {divider}
-    badgeFill: {accent}
-    badgeStroke: {accent}
+    badgeFill: {fill}
+    badgeStroke: {fill}
     badgeText: {onAccent}
     clearButtonBackground: {raised}
     clearButtonForeground: {interactive}
@@ -55,27 +55,27 @@ root:
     separator: {divider}
   keyboard: {keyboard}
 list:
-  blocksBg: {sunken}
-  modalBlocksBg: {sunken}
+  blocksBg: {blocks}
+  modalBlocksBg: {modalBlocks}
   plainBg: {list}
   modalPlainBg: {list}
   primaryText: {normal}
   secondaryText: {muted}
   disabledText: {muted_a}
   accent: {brand}
-  highlighted: {accent}
-  destructive: {danger}
+  highlighted: {brand}
+  destructive: {dangerText}
   placeholderText: {tertiary}
-  itemBlocksBg: {list}
-  itemModalBlocksBg: {list}
+  itemBlocksBg: {card}
+  itemModalBlocksBg: {modalCard}
   itemHighlightedBg: {step}
   blocksSeparator: {divider}
   plainSeparator: {divider}
   disclosureArrow: {muted_a}
   sectionHeaderText: {muted}
   freeText: {muted}
-  freeTextError: {danger}
-  freeTextSuccess: {online}
+  freeTextError: {dangerText}
+  freeTextSuccess: {onlineText}
   freeMonoIcon: {muted}
   switch:
     frame: {switchFrame}
@@ -85,7 +85,7 @@ list:
     negative: {danger}
   disclosureActions:
     neutral1:
-      bg: {accent}
+      bg: {fill}
       fg: {onAccent}
     neutral2:
       bg: {warnFill}
@@ -97,7 +97,7 @@ list:
       bg: {onlineFill}
       fg: ffffff
     accent:
-      bg: {accent}
+      bg: {fill}
       fg: {onAccent}
     warning:
       bg: {warnFill}
@@ -106,8 +106,8 @@ list:
       bg: {muted_badge}
       fg: ffffff
   check:
-    bg: {accent}
-    stroke: {muted_a}
+    bg: {fill}
+    stroke: {tertiary}
     fg: {onAccent}
   controlSecondary: {muted_a}
   freeInputField:
@@ -139,7 +139,7 @@ list:
   paymentOption:
     inactiveFill: {accentFaint}
     inactiveForeground: {brand}
-    activeFill: {accent}
+    activeFill: {fill}
     activeForeground: {onAccent}
 chatList:
   bg: {list}
@@ -148,32 +148,32 @@ chatList:
   pinnedItemBg: {pinned}
   itemHighlightedBg: {step}
   pinnedItemHighlightedBg: {step}
-  itemSelectedBg: {selected}
+  itemSelectedBg: {selection}
   title: {header}
-  secretTitle: {online}
+  secretTitle: {onlineText}
   dateText: {tertiary}
   authorName: {normal}
   messageText: {muted}
   messageHighlightedText: {normal}
-  messageDraftText: {danger}
+  messageDraftText: {dangerText}
   checkmark: {brand}
   pendingIndicator: {muted}
   failedFill: {danger}
   failedFg: ffffff
-  muteIcon: {muted_a}
-  unreadBadgeActiveBg: {accent}
+  muteIcon: {tertiary}
+  unreadBadgeActiveBg: {fill}
   unreadBadgeActiveText: {onAccent}
   unreadBadgeInactiveBg: {muted_badge}
   unreadBadgeInactiveText: ffffff
   reactionBadgeActiveBg: {danger}
-  pinnedBadge: {muted_a}
+  pinnedBadge: {tertiary}
   pinnedSearchBar: {search}
   regularSearchBar: {search}
   sectionHeaderBg: {sunken}
   sectionHeaderText: {muted}
   verifiedIconBg: {accent}
   verifiedIconFg: {onAccent}
-  secretIcon: {online}
+  secretIcon: {onlineText}
   pinnedArchiveAvatar:
     background:
       top: {sv0}
@@ -181,8 +181,8 @@ chatList:
     foreground: ffffff
   unpinnedArchiveAvatar:
     background:
-      top: {muted_badge}
-      bottom: {muted}
+      top: {faint}
+      bottom: {muted_badge}
     foreground: ffffff
   onlineDot: {online}
   storyUnseen:
@@ -207,7 +207,7 @@ chat:
           stroke: {inBubble}
           reactionInactiveBg: {accentFaint}
           reactionInactiveFg: {brand}
-          reactionActiveBg: {accent}
+          reactionActiveBg: {fill}
           reactionActiveFg: {onAccent}
           reactionInactiveMediaPlaceholder: 19000000
           reactionActiveMediaPlaceholder: 19000000
@@ -218,7 +218,7 @@ chat:
           stroke: {inBubble}
           reactionInactiveBg: {accentFaint}
           reactionInactiveFg: {brand}
-          reactionActiveBg: {accent}
+          reactionActiveBg: {fill}
           reactionActiveFg: {onAccent}
           reactionInactiveMediaPlaceholder: 19000000
           reactionActiveMediaPlaceholder: 19000000
@@ -226,7 +226,7 @@ chat:
       secondaryText: {tertiary}
       linkText: {link}
       linkHighlight: {accentFaint}
-      scam: {danger}
+      scam: {dangerText}
       textHighlight: ffe438
       accentText: {brand}
       accentControl: {brand}
@@ -240,7 +240,7 @@ chat:
       fileDuration: {muted}
       mediaPlaceholder: {sunken}
       polls:
-        radioButton: {muted_a}
+        radioButton: {tertiary}
         radioProgress: {accent}
         highlight: {accentFaint}
         separator: {divider}
@@ -270,7 +270,7 @@ chat:
             2: {out2}
             3: {out3}
           highlightedBg: {outSel}
-          stroke: {out0}
+          stroke: clear
           reactionInactiveBg: {outFaint}
           reactionInactiveFg: {outAccent}
           reactionActiveBg: {outCtl}
@@ -286,7 +286,7 @@ chat:
             2: {out2}
             3: {out3}
           highlightedBg: {outSel}
-          stroke: {out0}
+          stroke: clear
           reactionInactiveBg: {outFaint}
           reactionInactiveFg: {outAccent}
           reactionActiveBg: {outCtl}
@@ -297,7 +297,7 @@ chat:
       secondaryText: {outText2}
       linkText: {outAccent}
       linkHighlight: {outFaint}
-      scam: {danger}
+      scam: {dangerOut}
       textHighlight: ffe438
       accentText: {outAccent}
       accentControl: {outAccent}
@@ -309,16 +309,16 @@ chat:
       fileTitle: {outAccent}
       fileDescription: {outText2}
       fileDuration: {outText2}
-      mediaPlaceholder: {sunken}
+      mediaPlaceholder: {outFaint}
       polls:
         radioButton: {outText2}
         radioProgress: {outCtl}
         highlight: {outFaint}
-        separator: {divider}
+        separator: {outFaint}
         bar: {outCtl}
         barIconForeground: {outCtlOn}
-        barPositive: {online}
-        barNegative: {danger}
+        barPositive: {onlineOut}
+        barNegative: {dangerOut}
       actionButtonsBg:
         withWp: {service}
         withoutWp: {service}
@@ -338,7 +338,7 @@ chat:
         stroke: {inBubble}
         reactionInactiveBg: {accentFaint}
         reactionInactiveFg: {brand}
-        reactionActiveBg: {accent}
+        reactionActiveBg: {fill}
         reactionActiveFg: {onAccent}
         reactionInactiveMediaPlaceholder: 19000000
         reactionActiveMediaPlaceholder: 19000000
@@ -349,7 +349,7 @@ chat:
         stroke: {inBubble}
         reactionInactiveBg: {accentFaint}
         reactionInactiveFg: {brand}
-        reactionActiveBg: {accent}
+        reactionActiveBg: {fill}
         reactionActiveFg: {onAccent}
         reactionInactiveMediaPlaceholder: 19000000
         reactionActiveMediaPlaceholder: 19000000
@@ -413,7 +413,7 @@ chat:
     panelControlAccent: {accent}
     panelControl_v2: {interactive}
     panelControlDisabled: {muted_a}
-    panelControlDestructive: {danger}
+    panelControlDestructive: {dangerText}
     inputBg: {raised}
     inputStroke: {divider}
     inputPlaceholder_v2: {tertiary}
@@ -465,8 +465,8 @@ chat:
     bg: {raised}
     stroke: {divider}
     fg: {interactive}
-    badgeBg: {accent}
-    badgeStroke: {accent}
+    badgeBg: {fill}
+    badgeStroke: {fill}
     badgeText: {onAccent}
 actionSheet:
   dim: 66000000
@@ -477,7 +477,7 @@ actionSheet:
   itemHighlightedBg: {accentFaint}
   opaqueItemSeparator: {divider}
   standardActionText: {brand}
-  destructiveActionText: {danger}
+  destructiveActionText: {dangerText}
   disabledActionText: {muted_a}
   primaryText: {normal}
   secondaryText: {muted}
@@ -498,8 +498,8 @@ contextMenu:
   itemHighlightedBg: {accentFaint}
   primary: {normal}
   secondary: {muted}
-  destructive: {danger}
-  badgeFill: {accent}
+  destructive: {dangerText}
+  badgeFill: {fill}
   badgeForeground: {onAccent}
   badgeInactiveFill: {muted_badge}
   badgeInactiveForeground: ffffff

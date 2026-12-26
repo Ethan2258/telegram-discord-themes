@@ -136,6 +136,14 @@ impl ThemeSpec {
             .expect("valid text key")
     }
 
+    pub fn surface_hex(&self, k: &str) -> &'static str {
+        self.surfaces
+            .iter()
+            .find(|&&(name, _)| name == k)
+            .map(|&(_, v)| v)
+            .expect("valid surface key")
+    }
+
     pub fn tone_hex(&self, k: &str) -> &'static str {
         self.tones
             .iter()
@@ -187,8 +195,17 @@ impl ThemeSpec {
             out_accent: self.out_accent,
             saved_avatar: self.saved_avatar,
             selection: self.selection,
-            danger: self.text_hex("danger"),
-            online: self.text_hex("online"),
+            fill: [self.surface_hex("fill"), self.surface_hex("fill_over")],
+            danger: [
+                self.text_hex("danger"),
+                self.surface_hex("danger_text"),
+                self.surface_hex("danger_bold"),
+            ],
+            online: [
+                self.text_hex("online"),
+                self.surface_hex("online_text"),
+                self.surface_hex("online_text"),
+            ],
             tones: tones_buf,
             names: names_buf,
         }
@@ -240,12 +257,21 @@ pub fn all_themes() -> Vec<ThemeSpec> {
                 ("bubble_in_sel", "#eaeef5"),
                 ("hover", "#e3e8f1"),
                 ("ripple", "#d5dbe7"),
-                ("muted_badge", "#8a93a6"),
+                // fills that carry white labels, and red / green deep enough to be read as text
+                ("fill", "#606aa9"),
+                ("fill_over", "#525b96"),
+                ("danger_text", "#b23a40"),
+                // 粗体红字还会画在永远深色的图片查看器弹窗上，取两边都看得清的一档
+                ("danger_bold", "#bf3d43"),
+                ("online_text", "#2f7048"),
+                ("muted_badge", "#747d91"),
+                ("faint", "#8a93a6"),
+                ("card", "#f6f8fc"),
             ],
             wall_light: Some(["#bfcdd7", "#c9cadc", "#aec0cc", "#cfd2e1"]),
             wall_top: None,
             wall_bottom: None,
-            tertiary: "#6e7689",
+            tertiary: "#646c7f",
             selection: "#dfe1ef",
             story_ring: ["#5b8199", "#8c8ab3"],
             premium: ["#5a8a9a", "#767eb4", "#606aa9", "#7468a3", "#86729e"],
@@ -265,13 +291,13 @@ pub fn all_themes() -> Vec<ThemeSpec> {
             title_color: "#3e4680",
             saved_avatar: ["#8f96c6", "#5a6299"],
             out_text: "#1e2128",
-            out_text2: "#525c7a",
+            out_text2: "#454a68",
             out_accent: "#3f4b84",
             bubble_in: Some("#ffffff"),
             out_ctl: "#606aa9",
             out_ctl_on: "#ffffff",
             service: [42, 60, 98, 0xb3],
-            out_grad: ["#e0e4f7", "#d5dbf2", "#dde2f6", "#d2d9f0"],
+            out_grad: ["#e0e2f7", "#d5d8f2", "#dde0f6", "#d2d6f0"],
             names: [
                 ("Red", "#a8606f"),
                 ("Orange", "#a57455"),
@@ -314,17 +340,25 @@ pub fn all_themes() -> Vec<ThemeSpec> {
             surfaces: vec![
                 ("list", "#1c1a26"),
                 ("raised", "#282636"),
-                ("sunken", "#15141d"),
+                ("sunken", "#110f18"),
                 ("step", "#24222f"),
-                ("divider", "#2e2c3d"),
+                ("divider", "#2c2a3a"),
                 ("bubble_in", "#211f2c"),
                 ("bubble_in_sel", "#2c2a3a"),
-                ("panel", "#232130"),
+                ("panel", "#24222f"),
                 ("menu", "#282636"),
-                ("muted_badge", "#77758e"),
                 ("hover", "#24222f"),
                 ("ripple", "#2c2a3a"),
-                ("search", "#2b2939"),
+                ("search", "#2c2a3a"),
+                // white on the accent itself is only 3.7:1, so labelled fills sit one step deeper
+                ("fill", "#6a70a6"),
+                ("fill_over", "#5b6196"),
+                ("danger_text", "#de716a"),
+                ("danger_bold", "#de716a"),
+                ("online_text", "#6bb38c"),
+                ("muted_badge", "#5f5d78"),
+                ("faint", "#77758e"),
+                ("card", "#211f2c"),
             ],
             wall_light: None,
             wall_top: Some("#2d2839"),
@@ -349,11 +383,11 @@ pub fn all_themes() -> Vec<ThemeSpec> {
             title_color: "#c8ccec",
             saved_avatar: ["#9aa0d0", "#666ca0"],
             out_text: "#ffffff",
-            out_text2: "#cdd0e6",
+            out_text2: "#c8ccec",
             out_accent: "#dfe1f2",
             bubble_in: None,
             out_ctl: "#ffffff",
-            out_ctl_on: "#4b4664",
+            out_ctl_on: "#4a4860",
             service: [34, 30, 52, 0xb3],
             out_grad: ["#4a5079", "#41476f", "#4d537d", "#3e446a"],
             names: [
@@ -456,6 +490,32 @@ pub fn ensure_contrast(fg: RgbF, bgs: &[RgbF], ratio: f64) -> RgbF {
         ];
     }
     cur
+}
+
+/// 气泡里的红和绿：对比度够就用原色，不够时浅气泡取加深档、深气泡取提亮档（都是 `ramps.rs` 里的现成色阶）。
+pub fn tone_on(c: RgbF, bg: RgbF, ratio: f64) -> RgbF {
+    if contrast_f(c, bg) >= ratio {
+        return c;
+    }
+    let f = |v: f64| {
+        if lum_f(bg) < 0.2 {
+            py_round(v * 0.55 + 255.0 * 0.45) as f64
+        } else {
+            py_round(v * 0.78) as f64
+        }
+    };
+    [f(c[0]), f(c[1]), f(c[2])]
+}
+
+/// 同 [`tone_on`]，用在自己的气泡上：按渐变里最不利的那个颜色取档。
+pub fn tone_on_out(spec: &ThemeSpec, c: RgbF, ratio: f64) -> RgbF {
+    let worst = spec
+        .out_grad
+        .iter()
+        .map(|h| rgb_to_f(parse_hex_rgb(h)))
+        .min_by(|&x, &y| contrast_f(c, x).total_cmp(&contrast_f(c, y)))
+        .expect("the outgoing gradient has colours");
+    tone_on(c, worst, ratio)
 }
 
 fn grad_at(stops: &[(RgbF, f64)], t: f64) -> RgbF {
@@ -563,12 +623,15 @@ pub fn build_palette(spec: &ThemeSpec) -> Palette {
     }
 }
 
+/// 永远深色的界面：通话、语音聊天、图片查看器。sky / violet / rose / green_mid / teal / accent_mid
+/// 是渐变和按钮的底色，上面是白字，所以都压到 3.3:1 以上。
 pub fn dark_ui(dark: bool) -> HashMap<&'static str, RgbF> {
     let entries: &[(&str, &str)] = if dark {
         &[
             ("bar", "#15141d"),
             ("bg", "#1c1a26"),
             ("raised", "#24222f"),
+            ("dialog", "#24222f"),
             ("field", "#2c2a3a"),
             ("ripple", "#353347"),
             ("line", "#4a4860"),
@@ -578,12 +641,12 @@ pub fn dark_ui(dark: bool) -> HashMap<&'static str, RgbF> {
             ("icon", "#8d8fa5"),
             ("accent", "#aab1e0"),
             ("accent_mid", "#7c82b8"),
-            ("sky", "#8aa9c6"),
-            ("violet", "#a197cc"),
-            ("rose", "#b98aa8"),
+            ("sky", "#738fac"),
+            ("violet", "#8f86bd"),
+            ("rose", "#a77a96"),
             ("green", "#8fcca9"),
-            ("green_mid", "#62a983"),
-            ("teal", "#6aa7a5"),
+            ("green_mid", "#549a77"),
+            ("teal", "#5b9391"),
             ("red", "#ec8a83"),
             ("red_mid", "#d0605d"),
         ]
@@ -592,6 +655,7 @@ pub fn dark_ui(dark: bool) -> HashMap<&'static str, RgbF> {
             ("bar", "#13161c"),
             ("bg", "#1a1e26"),
             ("raised", "#222731"),
+            ("dialog", "#1c2028"),
             ("field", "#2a303b"),
             ("ripple", "#353c49"),
             ("line", "#4a5263"),
@@ -601,12 +665,12 @@ pub fn dark_ui(dark: bool) -> HashMap<&'static str, RgbF> {
             ("icon", "#8a93a6"),
             ("accent", "#a7aee0"),
             ("accent_mid", "#6c76b8"),
-            ("sky", "#7a9cb8"),
+            ("sky", "#6b8ca8"),
             ("violet", "#8e84c2"),
             ("rose", "#a8768b"),
             ("green", "#8fcca9"),
-            ("green_mid", "#56a07c"),
-            ("teal", "#5c9a9c"),
+            ("green_mid", "#529672"),
+            ("teal", "#558f91"),
             ("red", "#ec8a83"),
             ("red_mid", "#cf5d5c"),
         ]
@@ -620,19 +684,19 @@ pub fn dark_ui(dark: bool) -> HashMap<&'static str, RgbF> {
 pub fn identity_colors(dark: bool) -> HashMap<&'static str, RgbF> {
     let entries: &[(&str, &str)] = if !dark {
         &[
-            ("color_lightblue", "#7f9dbd"),
-            ("color_blue", "#6273b8"),
-            ("color_green", "#5a9e73"),
-            ("color_lightgreen", "#86a95a"),
-            ("color_red", "#cf6064"),
-            ("color_orange", "#d0864f"),
-            ("color_yellow", "#c49a3e"),
-            ("color_purple", "#8a72c4"),
-            ("color_cyan", "#4f9fa3"),
+            ("color_lightblue", "#6a87a6"),
+            ("color_blue", "#5d6bae"),
+            ("color_green", "#41845a"),
+            ("color_lightgreen", "#66863c"),
+            ("color_red", "#bb4a50"),
+            ("color_orange", "#b16a36"),
+            ("color_yellow", "#987425"),
+            ("color_purple", "#7c65b6"),
+            ("color_cyan", "#3d8286"),
             ("stories_circle_closeFriends1", "#93bf6a"),
             ("stories_circle_closeFriends2", "#4f9f72"),
-            ("stories_circle_live1", "#e3806e"),
-            ("stories_circle_live2", "#cf5d72"),
+            ("stories_circle_live1", "#d85f4a"),
+            ("stories_circle_live2", "#c64d64"),
             ("file_red", "#c9646a"),
             ("file_yellow", "#cf9a55"),
             ("file_green", "#5a9a78"),
@@ -640,19 +704,21 @@ pub fn identity_colors(dark: bool) -> HashMap<&'static str, RgbF> {
         ]
     } else {
         &[
-            ("color_lightblue", "#93aecb"),
-            ("color_blue", "#8590cc"),
-            ("color_green", "#74b48a"),
-            ("color_lightgreen", "#9cbc72"),
-            ("color_red", "#de716a"),
-            ("color_orange", "#dc976a"),
-            ("color_yellow", "#d2b064"),
-            ("color_purple", "#a38bd6"),
-            ("color_cyan", "#6fb4b4"),
+            // 这一组既当文字（金额、状态），又当底色压白字（标签、按钮），所以取两头都看得清的亮度：
+            // 在列表上约 4.6:1，压白字约 3.7:1
+            ("color_lightblue", "#6b87a5"),
+            ("color_blue", "#7781bd"),
+            ("color_green", "#57916b"),
+            ("color_lightgreen", "#718d4c"),
+            ("color_red", "#cf645e"),
+            ("color_orange", "#c1703c"),
+            ("color_yellow", "#a0803a"),
+            ("color_purple", "#9177c6"),
+            ("color_cyan", "#528e8e"),
             ("stories_circle_closeFriends1", "#b4d48a"),
             ("stories_circle_closeFriends2", "#6cb88e"),
-            ("stories_circle_live1", "#ec907e"),
-            ("stories_circle_live2", "#de7088"),
+            ("stories_circle_live1", "#d85f4a"),
+            ("stories_circle_live2", "#c64d64"),
             ("file_red", "#d88585"),
             ("file_yellow", "#dcae74"),
             ("file_green", "#7fb79a"),

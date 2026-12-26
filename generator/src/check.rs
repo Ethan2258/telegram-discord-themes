@@ -9,10 +9,9 @@ use std::sync::OnceLock;
 use regex::Regex;
 use zip::ZipArchive;
 
-use crate::color::{
-    contrast_f, lum_u8, over_rgba_f, parse_hex_rgb, rgb_to_f, rgb_to_hls, Rgb, Rgba,
-};
+use crate::color::{lum_u8, parse_hex_rgb, rgb_to_f, rgb_to_hls, Rgb, Rgba};
 use crate::fixers::ios_rgba;
+use crate::pairs;
 use crate::ramps::de;
 
 const THEMES: &[&str] = &["Retro Raincloud", "Dusk"];
@@ -128,95 +127,6 @@ fn desktop_palette(upstream_dir: &Path) -> Result<HashMap<String, String>, Strin
     Ok(pal)
 }
 
-const ANDROID_PAIRS_BASE: &[(&str, &str, f64)] = &[
-    ("chats_name", "windowBackgroundWhite", 4.5),
-    ("chats_message", "windowBackgroundWhite", 4.5),
-    ("chats_nameMessage", "windowBackgroundWhite", 4.5),
-    ("chats_date", "windowBackgroundWhite", 3.0),
-    ("telegram_color_text", "windowBackgroundWhite", 3.0),
-    ("actionBarDefaultTitle", "actionBarDefault", 4.5),
-    ("actionBarDefaultIcon", "actionBarDefault", 3.0),
-    (
-        "windowBackgroundWhiteBlackText",
-        "windowBackgroundWhite",
-        4.5,
-    ),
-    (
-        "windowBackgroundWhiteGrayText",
-        "windowBackgroundWhite",
-        4.5,
-    ),
-    (
-        "windowBackgroundWhiteBlueHeader",
-        "windowBackgroundWhite",
-        3.0,
-    ),
-    (
-        "windowBackgroundWhiteLinkText",
-        "windowBackgroundWhite",
-        4.5,
-    ),
-    ("key_graySectionText", "graySection", 3.0),
-    ("chats_unreadCounterText", "chats_unreadCounter", 3.0),
-    ("chats_unreadCounterText", "chats_unreadCounterMuted", 3.0),
-    ("chats_actionIcon", "chats_actionBackground", 3.0),
-    ("chat_messageTextIn", "chat_inBubble", 4.5),
-    ("chat_inTimeText", "chat_inBubble", 3.0),
-    ("chat_messageLinkIn", "chat_inBubble", 4.5),
-    ("chat_inFileNameText", "chat_inBubble", 4.5),
-    ("chat_inInstant", "chat_inBubble", 3.0),
-    ("chat_messageTextOut", "@out", 4.5),
-    ("chat_outTimeText", "@out", 3.0),
-    ("chat_messageLinkOut", "@out", 4.5),
-    ("chat_outFileNameText", "@out", 4.5),
-    ("chat_outReplyNameText", "@out", 4.5),
-    ("chat_messagePanelText", "chat_messagePanelBackground", 4.5),
-    ("chat_messagePanelHint", "chat_messagePanelBackground", 3.0),
-    ("glass_tabSelectedText", "glass_targetMainTabs", 3.0),
-    ("glass_tabUnselected", "glass_targetMainTabs", 3.0),
-    ("dialogTextBlack", "dialogBackground", 4.5),
-    ("dialogTextGray", "dialogBackground", 4.5),
-    ("dialogTextBlue", "dialogBackground", 3.0),
-    ("text_RedRegular", "windowBackgroundWhite", 3.0),
-    ("dialogRoundCheckBoxCheck", "dialogRoundCheckBox", 3.0),
-    ("chat_outMediaIcon", "chat_outLoader", 3.0),
-    ("chat_serviceText", "@service", 3.0),
-    (
-        "windowBackgroundWhiteHintText",
-        "windowBackgroundWhite",
-        3.0,
-    ),
-    ("chat_messagePanelHint", "chat_messagePanelBackground", 3.0),
-    ("dialogTextHint", "dialogBackground", 3.0),
-    ("radioBackground", "windowBackgroundWhite", 3.0),
-    ("checkboxSquareUnchecked", "windowBackgroundWhite", 3.0),
-    ("dialogRadioBackground", "dialogBackground", 3.0),
-    ("dialogCheckboxSquareUnchecked", "dialogBackground", 3.0),
-    (
-        "windowBackgroundWhiteBlueText4",
-        "windowBackgroundWhite",
-        4.5,
-    ),
-    ("windowBackgroundCheckText", "windowBackgroundChecked", 3.0),
-    ("chat_emojiPanelBackspace", "chat_emojiPanelBackground", 3.0),
-    (
-        "chat_emojiBottomPanelIcon",
-        "chat_emojiPanelBackground",
-        3.0,
-    ),
-    ("player_time", "player_background", 3.0),
-    ("returnToCallText", "returnToCallBackground", 3.0),
-    (
-        "passport_authorizeText",
-        "passport_authorizeBackground",
-        3.0,
-    ),
-    ("chat_msgIvButtonDangerOutText", "@out", 4.0),
-    ("chat_msgIvButtonSuccessOutText", "@out", 4.0),
-    ("chat_outPollWrongAnswer", "@out", 3.0),
-    ("chat_outPollCorrectAnswer", "@out", 2.9),
-];
-
 const ANDROID_ON_MEDIA: &[&str] = &[
     "chat_mediaTimeText",
     "chat_mediaInfoText",
@@ -328,59 +238,45 @@ fn check_android(
         );
     }
 
-    let mut pairs: Vec<(String, String, f64)> = ANDROID_PAIRS_BASE
-        .iter()
-        .map(|&(f, b, r)| (f.to_string(), b.to_string(), r))
-        .collect();
-    for c in ["Red", "Orange", "Violet", "Green", "Cyan", "Blue", "Pink"] {
-        for bg in ["chat_inBubble", "windowBackgroundWhite"] {
-            pairs.push((format!("avatar_nameInMessage{c}"), bg.to_string(), 4.5));
-        }
-    }
-
     let base_rgba = d["windowBackgroundWhite"];
     let base = rgb_to_f([base_rgba[0], base_rgba[1], base_rgba[2]]);
-    let mut bad = Vec::new();
-    for (f, b, need) in &pairs {
-        let bgs = if b == "@out" {
-            OUT_BUBBLE
-                .iter()
-                .filter_map(|&k| d.get(k).map(|&c| over_rgba_f(c, base)))
-                .collect::<Vec<_>>()
-        } else if b == "@service" {
-            if let Some(&svc) = d.get("chat_serviceBackground") {
-                WALL.iter()
-                    .filter_map(|&w| {
-                        d.get(w)
-                            .map(|&wc| over_rgba_f(svc, rgb_to_f([wc[0], wc[1], wc[2]])))
-                    })
-                    .collect::<Vec<_>>()
-            } else {
-                Vec::new()
-            }
-        } else {
-            d.get(b)
-                .map(|&c| vec![over_rgba_f(c, base)])
-                .unwrap_or_default()
+    let lookup = |k: &str| -> Vec<Rgba> {
+        let keys = match k {
+            "@out" => OUT_BUBBLE,
+            "@wall" => WALL,
+            _ => &[k],
         };
-        let Some(&fg) = d.get(f) else {
-            bad.push(format!("{f} / {b} missing"));
-            continue;
-        };
-        if bgs.is_empty() {
-            bad.push(format!("{f} / {b} missing"));
-            continue;
-        }
-        let r = bgs
+        keys.iter().filter_map(|k| d.get(*k).copied()).collect()
+    };
+    let name_keys: Vec<String> = pairs::ANDROID_NAME_COLORS
+        .iter()
+        .map(|c| format!("avatar_nameInMessage{c}"))
+        .collect();
+    let name_pairs = name_keys.iter().flat_map(|k| {
+        pairs::ANDROID_NAME_BGS
             .iter()
-            .map(|&bg| contrast_f(over_rgba_f(fg, bg), bg))
-            .fold(f64::INFINITY, f64::min);
-        if r < *need {
-            bad.push(format!("{f} on {b} {r:.2} < {need}"));
-        }
-    }
+            .map(move |&bg| (k.as_str(), bg, 4.5))
+    });
+    let all_pairs: Vec<(&str, &str, f64)> =
+        pairs::ANDROID.iter().copied().chain(name_pairs).collect();
+    let n_pairs = all_pairs.len();
+    let bad = pairs::failures(all_pairs, base, lookup);
     if !bad.is_empty() {
         fail(errors, format!("android {name}: low contrast: {bad:?}"));
+    }
+
+    let seams: Vec<&(&str, &str)> = pairs::ANDROID_SAME
+        .iter()
+        .filter(|(a, b)| match (d.get(*a), d.get(*b)) {
+            (Some(x), Some(y)) => x[..3] != y[..3],
+            _ => true,
+        })
+        .collect();
+    if !seams.is_empty() {
+        fail(
+            errors,
+            format!("android {name}: colours that must match differ: {seams:?}"),
+        );
     }
 
     let dim: Vec<&str> = ANDROID_ON_MEDIA
@@ -439,39 +335,11 @@ fn check_android(
     }
 
     println!(
-        "  android {name}: {} keys, {} contrast pairs checked",
-        seen.len(),
-        pairs.len()
+        "  android {name}: {} keys, {n_pairs} contrast pairs checked",
+        seen.len()
     );
     Ok(())
 }
-
-const DESKTOP_PAIRS: &[(&str, &str, f64)] = &[
-    ("windowFg", "windowBg", 4.5),
-    ("windowSubTextFg", "windowBg", 4.5),
-    ("windowBoldFg", "windowBg", 4.5),
-    ("windowActiveTextFg", "windowBg", 3.0),
-    ("dialogsNameFg", "dialogsBg", 4.5),
-    ("dialogsTextFg", "dialogsBg", 4.5),
-    ("dialogsDateFg", "dialogsBg", 3.0),
-    ("dialogsUnreadFg", "dialogsUnreadBg", 3.0),
-    ("dialogsUnreadFg", "dialogsUnreadBgMuted", 3.0),
-    ("dialogsNameFgActive", "dialogsBgActive", 4.5),
-    ("dialogsTextFgActive", "dialogsBgActive", 4.5),
-    ("historyTextInFg", "msgInBg", 4.5),
-    ("historyTextOutFg", "msgOutBg", 4.5),
-    ("msgInDateFg", "msgInBg", 3.0),
-    ("msgOutDateFg", "msgOutBg", 3.0),
-    ("activeButtonFg", "activeButtonBg", 3.0),
-    ("historyComposeAreaFgService", "historyComposeAreaBg", 3.0),
-    ("sideBarTextFg", "sideBarBg", 3.0),
-    ("boxTextFg", "boxBg", 4.5),
-    ("lightButtonFg", "boxBg", 3.0),
-    ("historyLinkInFg", "msgInBg", 4.5),
-    ("historyLinkOutFg", "msgOutBg", 4.5),
-    ("msgServiceFg", "msgServiceBg", 3.0),
-    ("searchedTextMatchFg", "searchedTextMatchBg", 4.5),
-];
 
 const DESKTOP_ON_MEDIA: &[&str] = &["msgDateImgFg", "radialFg", "historyForwardChooseFg"];
 
@@ -570,16 +438,9 @@ fn check_desktop(
 
     let base_rgba = resolve_desktop("windowBg", &raw, &pal, 0).expect("windowBg exists");
     let base = rgb_to_f([base_rgba[0], base_rgba[1], base_rgba[2]]);
-    let mut bad = Vec::new();
-    for &(f, b, need) in DESKTOP_PAIRS {
-        let fv = resolve_desktop(f, &raw, &pal, 0).unwrap();
-        let bv = resolve_desktop(b, &raw, &pal, 0).unwrap();
-        let bg = over_rgba_f(bv, base);
-        let r = contrast_f(over_rgba_f(fv, bg), bg);
-        if r < need {
-            bad.push(format!("{f} on {b} {r:.2} < {need}"));
-        }
-    }
+    let bad = pairs::failures(pairs::DESKTOP.iter().copied(), base, |k| {
+        resolve_desktop(k, &raw, &pal, 0).into_iter().collect()
+    });
     if !bad.is_empty() {
         fail(errors, format!("desktop {name}: low contrast: {bad:?}"));
     }
@@ -634,7 +495,7 @@ fn check_desktop(
     println!(
         "  desktop {name}: {} keys, {} contrast pairs checked",
         keys.len(),
-        DESKTOP_PAIRS.len()
+        pairs::DESKTOP.len()
     );
     Ok(())
 }
@@ -648,71 +509,6 @@ const IOS_TEXT_KEYS: &[&str] = &[
     "defaultWallpaper",
     "animateMessageColors",
     "bgType",
-];
-
-const IOS_PAIRS: &[(&str, &str, f64)] = &[
-    ("chatList.title", "chatList.bg", 4.5),
-    ("chatList.messageText", "chatList.bg", 4.5),
-    ("chatList.dateText", "chatList.bg", 3.0),
-    (
-        "chatList.unreadBadgeActiveText",
-        "chatList.unreadBadgeActiveBg",
-        3.0,
-    ),
-    (
-        "chatList.unreadBadgeInactiveText",
-        "chatList.unreadBadgeInactiveBg",
-        3.0,
-    ),
-    (
-        "root.navBar.primaryText",
-        "root.navBar.opaqueBackground",
-        4.5,
-    ),
-    (
-        "root.navBar.accentText",
-        "root.navBar.opaqueBackground",
-        3.0,
-    ),
-    ("root.tabBar.selectedText", "root.tabBar.background", 3.0),
-    ("root.tabBar.text", "root.tabBar.background", 3.0),
-    ("list.primaryText", "list.itemBlocksBg", 4.5),
-    ("list.secondaryText", "list.itemBlocksBg", 4.5),
-    ("list.accent", "list.itemBlocksBg", 3.0),
-    (
-        "chat.message.incoming.primaryText",
-        "chat.message.incoming.bubble.withWp.bg",
-        4.5,
-    ),
-    (
-        "chat.message.incoming.secondaryText",
-        "chat.message.incoming.bubble.withWp.bg",
-        3.0,
-    ),
-    ("chat.message.outgoing.primaryText", "@out", 4.5),
-    ("chat.message.outgoing.secondaryText", "@out", 3.0),
-    ("chat.message.outgoing.fileTitle", "@out", 4.5),
-    (
-        "chat.inputPanel.inputText_v2",
-        "chat.inputPanel.inputBg",
-        4.5,
-    ),
-    (
-        "chat.inputPanel.inputPlaceholder_v2",
-        "chat.inputPanel.inputBg",
-        3.0,
-    ),
-    (
-        "chat.inputPanel.actionControlFg",
-        "chat.inputPanel.actionControlBg",
-        3.0,
-    ),
-    (
-        "actionSheet.standardActionText",
-        "actionSheet.opaqueItemBg",
-        3.0,
-    ),
-    ("root.searchBar.inputText", "root.searchBar.inputFill", 4.5),
 ];
 
 fn ios_leaves(text: &str, errors: &mut Vec<String>) -> HashMap<String, String> {
@@ -785,45 +581,39 @@ fn check_ios(
 
     let base_rgba = ios_rgba(&leaves["list.itemBlocksBg"]).unwrap();
     let base = rgb_to_f([base_rgba[0], base_rgba[1], base_rgba[2]]);
-    let bglist_re = Regex::new(r"^chat\.message\.outgoing\.bubble\.withWp\.bgList\.\d$").unwrap();
-    let mut outs: Vec<&String> = leaves.keys().filter(|k| bglist_re.is_match(k)).collect();
-    outs.sort();
-    let fallback_out = "chat.message.outgoing.bubble.withWp.bg".to_string();
-    let out_keys: Vec<&String> = if outs.is_empty() {
-        vec![&fallback_out]
-    } else {
-        outs
-    };
-
-    let mut bad = Vec::new();
-    for &(f, b, need) in IOS_PAIRS {
-        let Some(fv_str) = leaves.get(f) else {
-            bad.push(format!("{f} / {b} missing"));
-            continue;
-        };
-        if b != "@out" && !leaves.contains_key(b) {
-            bad.push(format!("{f} / {b} missing"));
-            continue;
-        }
-        let fv = ios_rgba(fv_str).unwrap();
-        let bgs: Vec<_> = if b == "@out" {
-            out_keys
+    let out_prefix = "chat.message.outgoing.bubble.withWp.bgList.";
+    let lookup = |k: &str| -> Vec<Rgba> {
+        match k {
+            "@out" => leaves
                 .iter()
-                .map(|k| over_rgba_f(ios_rgba(&leaves[*k]).unwrap(), base))
-                .collect()
-        } else {
-            vec![over_rgba_f(ios_rgba(&leaves[b]).unwrap(), base)]
-        };
-        let r = bgs
-            .iter()
-            .map(|&bg| contrast_f(over_rgba_f(fv, bg), bg))
-            .fold(f64::INFINITY, f64::min);
-        if r < need {
-            bad.push(format!("{f} on {b} {r:.2} < {need}"));
+                .filter(|(k, _)| k.starts_with(out_prefix))
+                .filter_map(|(_, v)| ios_rgba(v))
+                .collect(),
+            // 形如 `bfcdd7 c9cadc aec0cc cfd2e1 motion`
+            "@wall" => leaves["chat.defaultWallpaper"]
+                .split(' ')
+                .filter_map(ios_rgba)
+                .collect(),
+            _ => leaves
+                .get(k)
+                .and_then(|v| ios_rgba(v))
+                .into_iter()
+                .collect(),
         }
-    }
+    };
+    let bad = pairs::failures(pairs::IOS.iter().copied(), base, lookup);
     if !bad.is_empty() {
         fail(errors, format!("iOS {name}: low contrast: {bad:?}"));
+    }
+    let outlined: Vec<&&str> = pairs::IOS_CLEAR
+        .iter()
+        .filter(|&&k| leaves.get(k).map(String::as_str) != Some("clear"))
+        .collect();
+    if !outlined.is_empty() {
+        fail(
+            errors,
+            format!("iOS {name}: outgoing bubbles must not be outlined: {outlined:?}"),
+        );
     }
 
     let hits: Vec<&String> = leaves
@@ -853,7 +643,11 @@ fn check_ios(
         );
     }
 
-    println!("  iOS {name}: {} values", leaves.len());
+    println!(
+        "  iOS {name}: {} values, {} contrast pairs checked",
+        leaves.len(),
+        pairs::IOS.len()
+    );
     Ok(())
 }
 

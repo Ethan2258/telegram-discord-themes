@@ -10,9 +10,9 @@ intro:
   dot: 4c5262
 passcode:
   bg:
-    top: bfcdd7
-    bottom: aec0cc
-  button: f6f8fc
+    top: 5d7396
+    bottom: 4f578c
+  button: 7480ad
 root:
   statusBar: black
   tabBar:
@@ -49,9 +49,9 @@ root:
     accent: 4c5591
     inputFill: e3e8f1
     inputText: 1e2128
-    inputPlaceholderText: 6e7689
+    inputPlaceholderText: 646c7f
     inputIcon: 4c5262
-    inputClearButton: 6e7689
+    inputClearButton: 646c7f
     separator: d5dbe7
   keyboard: light
 list:
@@ -63,19 +63,19 @@ list:
   secondaryText: 4c5262
   disabledText: 804c5262
   accent: 4c5591
-  highlighted: 606aa9
-  destructive: cc4b50
-  placeholderText: 6e7689
-  itemBlocksBg: eaeef5
-  itemModalBlocksBg: eaeef5
+  highlighted: 4c5591
+  destructive: b23a40
+  placeholderText: 646c7f
+  itemBlocksBg: f6f8fc
+  itemModalBlocksBg: f6f8fc
   itemHighlightedBg: e3e8f1
   blocksSeparator: d5dbe7
   plainSeparator: d5dbe7
   disclosureArrow: 804c5262
   sectionHeaderText: 4c5262
   freeText: 4c5262
-  freeTextError: cc4b50
-  freeTextSuccess: 3f8f62
+  freeTextError: b23a40
+  freeTextSuccess: 2f7048
   freeMonoIcon: 4c5262
   switch:
     frame: a8b0c1
@@ -88,7 +88,7 @@ list:
       bg: 606aa9
       fg: ffffff
     neutral2:
-      bg: bc852f
+      bg: ac7a2b
       fg: ffffff
     destructive:
       bg: cc4b50
@@ -100,32 +100,32 @@ list:
       bg: 606aa9
       fg: ffffff
     warning:
-      bg: bc852f
+      bg: ac7a2b
       fg: ffffff
     inactive:
-      bg: 8a93a6
+      bg: 747d91
       fg: ffffff
   check:
     bg: 606aa9
-    stroke: 804c5262
+    stroke: 646c7f
     fg: ffffff
   controlSecondary: 804c5262
   freeInputField:
     bg: e3e8f1
     stroke: d5dbe7
-    placeholder: 6e7689
+    placeholder: 646c7f
     primary: 1e2128
     control: 4c5262
   freePlainInputField:
     bg: e3e8f1
     stroke: d5dbe7
-    placeholder: 6e7689
+    placeholder: 646c7f
     primary: 1e2128
     control: 4c5262
   mediaPlaceholder: e3e8f1
   scrollIndicator: 664c5262
   pageIndicatorInactive: 804c5262
-  inputClearButton: 6e7689
+  inputClearButton: 646c7f
   itemBarChart:
     color1: 606aa9
     color2: adb1cd
@@ -133,7 +133,7 @@ list:
   itemInputField:
     bg: e3e8f1
     stroke: e3e8f1
-    placeholder: 6e7689
+    placeholder: 646c7f
     primary: 1e2128
     control: 4c5262
   paymentOption:
@@ -148,32 +148,32 @@ chatList:
   pinnedItemBg: e3e8f1
   itemHighlightedBg: e3e8f1
   pinnedItemHighlightedBg: e3e8f1
-  itemSelectedBg: c5ccda
+  itemSelectedBg: dfe1ef
   title: 07080a
-  secretTitle: 3f8f62
-  dateText: 6e7689
+  secretTitle: 2f7048
+  dateText: 646c7f
   authorName: 1e2128
   messageText: 4c5262
   messageHighlightedText: 1e2128
-  messageDraftText: cc4b50
+  messageDraftText: b23a40
   checkmark: 4c5591
   pendingIndicator: 4c5262
   failedFill: cc4b50
   failedFg: ffffff
-  muteIcon: 6e7689
+  muteIcon: 646c7f
   unreadBadgeActiveBg: 606aa9
   unreadBadgeActiveText: ffffff
-  unreadBadgeInactiveBg: 8a93a6
+  unreadBadgeInactiveBg: 747d91
   unreadBadgeInactiveText: ffffff
   reactionBadgeActiveBg: cc4b50
-  pinnedBadge: 6e7689
+  pinnedBadge: 646c7f
   pinnedSearchBar: e3e8f1
   regularSearchBar: e3e8f1
   sectionHeaderBg: e3e8f1
   sectionHeaderText: 4c5262
   verifiedIconBg: 606aa9
   verifiedIconFg: ffffff
-  secretIcon: 3f8f62
+  secretIcon: 2f7048
   pinnedArchiveAvatar:
     background:
       top: 8f96c6
@@ -182,18 +182,18 @@ chatList:
   unpinnedArchiveAvatar:
     background:
       top: 8a93a6
-      bottom: 4c5262
+      bottom: 747d91
     foreground: ffffff
   onlineDot: 3f8f62
   storyUnseen:
-    top: 6e7689
-    bottom: 8f96c6
+    top: 5b8199
+    bottom: 8c8ab3
   storyUnseenPrivate:
     top: 3f8f62
     bottom: 606aa9
   storySeen:
-    top: 8a93a6
-    bottom: 8a93a6
+    top: 747d91
+    bottom: 747d91
 chat:
   defaultWallpaper: bfcdd7 c9cadc aec0cc cfd2e1 motion
   animateMessageColors: true
@@ -223,10 +223,10 @@ chat:
           reactionInactiveMediaPlaceholder: 19000000
           reactionActiveMediaPlaceholder: 19000000
       primaryText: 1e2128
-      secondaryText: 6e7689
+      secondaryText: 646c7f
       linkText: 4c5591
       linkHighlight: 2e606aa9
-      scam: cc4b50
+      scam: b23a40
       textHighlight: e3a23b
       accentText: 4c5591
       accentControl: 4c5591
@@ -240,7 +240,7 @@ chat:
       fileDuration: 4c5262
       mediaPlaceholder: e3e8f1
       polls:
-        radioButton: 804c5262
+        radioButton: 646c7f
         radioProgress: 606aa9
         highlight: 2e606aa9
         separator: d5dbe7
@@ -262,15 +262,15 @@ chat:
     outgoing:
       bubble:
         withWp:
-          bg: e0e4f7
-          gradientBg: d5dbf2
+          bg: e0e2f7
+          gradientBg: d5d8f2
           bgList:
-            0: e0e4f7
-            1: d5dbf2
-            2: dde2f6
-            3: d2d9f0
-          highlightedBg: c5ccda
-          stroke: dfe1ef
+            0: e0e2f7
+            1: d5d8f2
+            2: dde0f6
+            3: d2d6f0
+          highlightedBg: c9cbe1
+          stroke: clear
           reactionInactiveBg: 33606aa9
           reactionInactiveFg: 3f4b84
           reactionActiveBg: 606aa9
@@ -278,15 +278,15 @@ chat:
           reactionInactiveMediaPlaceholder: 19000000
           reactionActiveMediaPlaceholder: 19000000
         withoutWp:
-          bg: e0e4f7
-          gradientBg: d5dbf2
+          bg: e0e2f7
+          gradientBg: d5d8f2
           bgList:
-            0: e0e4f7
-            1: d5dbf2
-            2: dde2f6
-            3: d2d9f0
-          highlightedBg: c5ccda
-          stroke: dfe1ef
+            0: e0e2f7
+            1: d5d8f2
+            2: dde0f6
+            3: d2d6f0
+          highlightedBg: c9cbe1
+          stroke: clear
           reactionInactiveBg: 33606aa9
           reactionInactiveFg: 3f4b84
           reactionActiveBg: 606aa9
@@ -304,20 +304,20 @@ chat:
       accentControlDisabled: 454a68
       mediaActiveControl: 606aa9
       mediaInactiveControl: adb1cd
-      mediaControlInnerBg: dfe1ef
+      mediaControlInnerBg: e0e2f7
       pendingActivity: 454a68
       fileTitle: 3f4b84
       fileDescription: 454a68
       fileDuration: 454a68
-      mediaPlaceholder: e3e8f1
+      mediaPlaceholder: 33606aa9
       polls:
         radioButton: 454a68
         radioProgress: 606aa9
         highlight: 33606aa9
-        separator: d5dbe7
+        separator: 33606aa9
         bar: 606aa9
         barIconForeground: ffffff
-        barPositive: 3f8f62
+        barPositive: 31704c
         barNegative: cc4b50
       actionButtonsBg:
         withWp: b32a3c62
@@ -413,10 +413,10 @@ chat:
     panelControlAccent: 606aa9
     panelControl_v2: 3a3f4b
     panelControlDisabled: 804c5262
-    panelControlDestructive: cc4b50
+    panelControlDestructive: b23a40
     inputBg: f6f8fc
     inputStroke: d5dbe7
-    inputPlaceholder_v2: 6e7689
+    inputPlaceholder_v2: 646c7f
     inputText_v2: 1e2128
     inputControl_v2: 4c5262
     actionControlBg: 606aa9
@@ -447,7 +447,7 @@ chat:
     stickersBg: eaeef5
     stickersSectionText: 4c5262
     stickersSearchBg: e3e8f1
-    stickersSearchPlaceholder: 6e7689
+    stickersSearchPlaceholder: 646c7f
     stickersSearchPrimary: 1e2128
     stickersSearchControl: 4c5262
     gifsBg: eaeef5
@@ -477,7 +477,7 @@ actionSheet:
   itemHighlightedBg: 2e606aa9
   opaqueItemSeparator: d5dbe7
   standardActionText: 4c5591
-  destructiveActionText: cc4b50
+  destructiveActionText: b23a40
   disabledActionText: 804c5262
   primaryText: 1e2128
   secondaryText: 4c5262
@@ -485,9 +485,9 @@ actionSheet:
   inputBg: e3e8f1
   inputHollowBg: f6f8fc
   inputBorder: d5dbe7
-  inputPlaceholder: 6e7689
+  inputPlaceholder: 646c7f
   inputText: 1e2128
-  inputClearButton: 6e7689
+  inputClearButton: 646c7f
   checkContent: ffffff
 contextMenu:
   dim: 66000000
@@ -498,10 +498,10 @@ contextMenu:
   itemHighlightedBg: 2e606aa9
   primary: 1e2128
   secondary: 4c5262
-  destructive: cc4b50
+  destructive: b23a40
   badgeFill: 606aa9
   badgeForeground: ffffff
-  badgeInactiveFill: 8a93a6
+  badgeInactiveFill: 747d91
   badgeInactiveForeground: ffffff
   extractedTint: f6f8fc
 notification:

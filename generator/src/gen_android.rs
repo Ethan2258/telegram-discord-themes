@@ -7,14 +7,12 @@ use std::sync::OnceLock;
 use indexmap::IndexMap;
 use regex::Regex;
 
-use crate::color::{
-    contrast_f, lum_f, mix, parse_hex_rgb, py_round, rgb_to_f, RgbF, Rgba, BLACK, WHITE,
-};
+use crate::color::{mix, parse_hex_rgb, rgb_to_f, RgbF, Rgba, BLACK, WHITE};
 use crate::fixers::fix_android;
 use crate::ramps::{is_protected, Snapper};
 use crate::spec::{
     avatar_pair, avatar_tone_hex, dark_ui, darkify, ensure_contrast, fill_for_white,
-    identity_colors, recolor, round_rgb_f, ColorVal, Palette, ThemeSpec,
+    identity_colors, recolor, round_rgb_f, tone_on, tone_on_out, ColorVal, Palette, ThemeSpec,
 };
 
 fn java_color(val: &str, consts: &HashMap<String, i64>) -> Option<i64> {
@@ -122,39 +120,16 @@ fn android_base(upstream_dir: &Path, dark: bool) -> Result<IndexMap<String, u32>
     Ok(night)
 }
 
-fn tone_on(c: RgbF, bg: RgbF, ratio: f64) -> RgbF {
-    if contrast_f(c, bg) >= ratio {
-        return c;
-    }
-    if lum_f(bg) < 0.2 {
-        [
-            py_round(c[0] * 0.55 + 255.0 * 0.45) as f64,
-            py_round(c[1] * 0.55 + 255.0 * 0.45) as f64,
-            py_round(c[2] * 0.55 + 255.0 * 0.45) as f64,
-        ]
-    } else {
-        [
-            py_round(c[0] * 0.78) as f64,
-            py_round(c[1] * 0.78) as f64,
-            py_round(c[2] * 0.78) as f64,
-        ]
-    }
-}
-
-fn android_details(
-    spec: &ThemeSpec,
-    p: &Palette,
-    a: RgbF,
-    on: RgbF,
-    bo: RgbF,
-) -> IndexMap<String, ColorVal> {
+fn android_details(spec: &ThemeSpec, p: &Palette, a: RgbF, on: RgbF) -> IndexMap<String, ColorVal> {
     let d = spec.dark;
     let ter = p.get("tertiary");
     let dg = p.get("danger");
     let gn = p.get("online");
     let brand_dark = spec.brand_dark();
-    let text_on_accent = if contrast_f(a, p.get("list")) >= 4.5 {
-        a
+    let (fill, fill_over) = (p.get("fill"), p.get("fill_over"));
+    // 设置里的强调色文字（添加账号、更换号码……）：列表和弹窗上都要达到正文对比度
+    let text_on_accent = if d {
+        rgb_to_f(parse_hex_rgb(spec.saved_avatar[0]))
     } else {
         brand_dark
     };
@@ -199,9 +174,133 @@ fn android_details(
         "dialogRadioBackground",
         "checkboxSquareUnchecked",
         "dialogCheckboxSquareUnchecked",
+        // 空状态插图、弹窗的关闭叉（StarsReactionsSheet 等）和投票附件图标
+        "dialogEmptyImage",
+        "sessions_devicesImage",
+        "pollCreateIcons",
+        "actionBarDefaultSearchArchivedPlaceholder",
+        "chat_muteIcon",
+        "chat_topPanelClose",
+        "chat_secretChatStatusText",
+        "groupcreate_hintText",
+        "share_icon",
     ] {
         put(k, ColorVal::rgb(ter));
     }
+    put("groupcreate_sectionText", ColorVal::rgb(p.get("muted")));
+
+    // 当文字用的红和绿（删除、退出登录、"用户名可用"、加密聊天）：浅色主题要比图标用的深一档
+    for k in ["text_RedRegular", "chats_draft"] {
+        put(k, ColorVal::rgb(p.get("danger_text")));
+    }
+    put("text_RedBold", ColorVal::rgb(p.get("danger_bold")));
+    for k in [
+        "windowBackgroundWhiteGreenText",
+        "windowBackgroundWhiteGreenText2",
+        "chats_secretName",
+        "chats_secretIcon",
+        "profile_status",
+        "location_sendLiveLocationText",
+        "chat_inPsaNameText",
+        "wallet_inputCurrency",
+    ] {
+        put(k, ColorVal::rgb(p.get("online_text")));
+    }
+
+    // 只当底色用、上面压白字的强调色：未读角标、按钮、通话条、开关整行
+    for k in [
+        "telegram_color",
+        "chats_unreadCounter",
+        "chats_tabUnreadActiveBackground",
+        "topics_unreadCounter",
+        "chat_goDownButtonCounterBackground",
+        "windowBackgroundChecked",
+        "returnToCallBackground",
+        "contacts_inviteBackground",
+        "chat_msgIvButtonPrimaryIn",
+        "chat_attachCheckBoxBackground",
+        "dialogFloatingButton",
+        "location_sendLocationBackground",
+        "passport_authorizeBackground",
+        "picker_badge",
+    ] {
+        put(k, ColorVal::rgb(fill));
+    }
+    put("chat_msgIvButtonPrimaryInPressed", ColorVal::rgb(fill_over));
+    put(
+        "passport_authorizeBackgroundSelected",
+        ColorVal::rgb(fill_over),
+    );
+    put("picker_badgeText", ColorVal::rgb(on));
+    put("picker_enabledButton", ColorVal::rgb(p.get("brand")));
+    for k in [
+        "files_folderIconBackground",
+        "sharedMedia_startStopLoadIcon",
+        "location_placeLocationBackground",
+        "location_liveLocationProgress",
+        "dialog_liveLocationProgress",
+    ] {
+        put(k, ColorVal::rgb(a));
+    }
+
+    // 归档聊天的标题栏和主列表是同一块界面，不再单独用白色
+    put("actionBarDefaultArchived", ColorVal::rgb(p.get("list")));
+    put(
+        "actionBarDefaultArchivedTitle",
+        ColorVal::rgb(p.get("header")),
+    );
+    put(
+        "actionBarDefaultArchivedIcon",
+        ColorVal::rgb(p.get("interactive")),
+    );
+    put(
+        "actionBarDefaultArchivedSearch",
+        ColorVal::rgb(p.get("normal")),
+    );
+    put(
+        "actionBarDefaultArchivedSelector",
+        ColorVal::from_rgba_u8(p.sel_overlay),
+    );
+
+    // 收到的消息里的轨道、分割线和底块：普通模式画在白气泡上，紧凑模式直接画在列表底色上，两边都要看得见
+    put(
+        "chat_inVoiceSeekbar",
+        ColorVal::rgb(mix(a, p.get("bubble_in"), if d { 0.45 } else { 0.35 })),
+    );
+    put(
+        "chat_inAudioSeekbar",
+        ColorVal::from_hex(if d { "#4a4860" } else { "#c5ccda" }),
+    );
+    put(
+        "chat_inAudioCacheSeekbar",
+        ColorVal::rgba(a, if d { 0x59 } else { 0x40 }),
+    );
+    let tint = if d { p.get("brand") } else { a };
+    put("chat_inDivider", ColorVal::rgba(p.get("normal"), 0x24));
+    put(
+        "chat_inArticleCodeBackground",
+        ColorVal::rgba(tint, if d { 0x1f } else { 0x1a }),
+    );
+    put(
+        "chat_inTableBackground",
+        ColorVal::rgba(tint, if d { 0x17 } else { 0x14 }),
+    );
+    put(
+        "chat_inTableBorder",
+        ColorVal::rgba(tint, if d { 0x33 } else { 0x40 }),
+    );
+    if !d {
+        put("chat_inLocationBackground", ColorVal::rgb(p.get("sunken")));
+        put("chat_inFileBackground", ColorVal::rgb(p.get("divider")));
+    }
+    put(
+        "player_progressBackground",
+        ColorVal::from_hex(if d { "#353347" } else { "#d5dbe7" }),
+    );
+    put(
+        "buttonNeutral",
+        ColorVal::from_hex(if d { "#353347" } else { "#dde2ec" }),
+    );
 
     put("player_actionBarTitle", ColorVal::rgb(p.get("normal")));
     put("player_actionBarSubtitle", ColorVal::rgb(p.get("muted")));
@@ -250,7 +349,7 @@ fn android_details(
     put("chat_msgIvButtonDangerOutPressed", ColorVal::rgba(dg, 0x40));
     put(
         "chat_msgIvButtonDangerOutText",
-        ColorVal::rgb(tone_on(dg, bo, 4.5)),
+        ColorVal::rgb(tone_on_out(spec, dg, 4.5)),
     );
     put("chat_msgIvButtonSuccessOut", ColorVal::rgba(gn, 0x26));
     put(
@@ -259,16 +358,16 @@ fn android_details(
     );
     put(
         "chat_msgIvButtonSuccessOutText",
-        ColorVal::rgb(tone_on(gn, bo, 4.5)),
+        ColorVal::rgb(tone_on_out(spec, gn, 4.5)),
     );
 
     put(
         "chat_outPollCorrectAnswer",
-        ColorVal::rgb(tone_on(gn, bo, 3.0)),
+        ColorVal::rgb(tone_on_out(spec, gn, 3.0)),
     );
     put(
         "chat_outPollWrongAnswer",
-        ColorVal::rgb(tone_on(dg, bo, 3.0)),
+        ColorVal::rgb(tone_on_out(spec, dg, 3.0)),
     );
 
     for k in [
@@ -306,18 +405,92 @@ fn android_details(
     );
     put("actionBarBrowser", ColorVal::rgb(p.get("list")));
 
+    put(
+        "windowBackgroundUnchecked",
+        ColorVal::rgb(if d { p.get("raised") } else { ter }),
+    );
     if !d {
+        put("returnToCallMutedBackground", ColorVal::rgb(ter));
+        // 下拉归档时露出的整条底色，上面是写死的白字（PullForegroundDrawable）
         put(
-            "windowBackgroundUnchecked",
-            ColorVal::rgb(fill_for_white(ter, 4.5)),
-        );
-        put(
-            "returnToCallMutedBackground",
-            ColorVal::rgb(fill_for_white(ter, 4.5)),
+            "chats_archivePullDownBackground",
+            ColorVal::rgb(p.get("muted_badge")),
         );
     }
 
     ov
+}
+
+/// 紧凑模式（聊天设置 → 紧凑模式）：没有壁纸和收到消息的气泡，消息直接排在纯色背景上，最像 Discord。
+///
+/// 规则照搬 `Theme.java` 给带强调色主题用的那套：自己的消息沿用普通气泡的底色和强调色，
+/// 收到的消息、日期条、按钮画在 `chat_compact_background` 上。Telegram 的默认值是纯黑白，不跟主题。
+fn android_compact(spec: &ThemeSpec, p: &Palette) -> IndexMap<String, ColorVal> {
+    let d = spec.dark;
+    let a = spec.brand();
+    let hex = |h: &str| rgb_to_f(parse_hex_rgb(h));
+    let (oa, o2) = (hex(spec.out_accent), hex(spec.out_text2));
+    let (oc, ocn) = (hex(spec.out_ctl), hex(spec.out_ctl_on));
+    let bg = p.get("list");
+    let brand = p.get("brand");
+    let quiet = p.get("interactive");
+    let tertiary = p.get("tertiary");
+
+    let entries: Vec<(&str, ColorVal)> = vec![
+        ("background", ColorVal::rgb(bg)),
+        // 顶部和底部的渐隐必须和背景同色，否则会露出一条边
+        ("fadeEdge", ColorVal::rgb(bg)),
+        ("fadeMiddle", ColorVal::rgba(bg, 0xa3)),
+        // 自己发出的消息
+        ("outBackground", ColorVal::rgb(p.get("bubble_out"))),
+        ("outTimeText", ColorVal::rgb(o2)),
+        ("outSecondaryText", ColorVal::rgb(o2)),
+        ("outCheck", ColorVal::rgb(oa)),
+        ("outAccent", ColorVal::rgb(oa)),
+        ("outReplyLine", ColorVal::rgb(oa)),
+        ("outReplyText", ColorVal::rgb(oa)),
+        ("outReplyBackground", ColorVal::rgba(oa, 0x1a)),
+        ("outAccentFill", ColorVal::rgb(oc)),
+        ("outAccentIcon", ColorVal::rgb(ocn)),
+        ("outAccentLight", ColorVal::rgba(oc, 0x59)),
+        ("outAccentBorder", ColorVal::rgba(oc, 0x4d)),
+        ("outTranscribeButton", ColorVal::rgb(oc)),
+        // 收到的消息
+        ("inTimeText", ColorVal::rgb(tertiary)),
+        ("inAudioDuration", ColorVal::rgb(tertiary)),
+        ("inWaveform", ColorVal::rgb(a)),
+        (
+            "inWaveformBackground",
+            ColorVal::rgba(a, if d { 0x66 } else { 0x4d }),
+        ),
+        ("inTranscribeButton", ColorVal::rgb(a)),
+        ("replyText", ColorVal::rgb(p.get("muted"))),
+        ("spokenWord", ColorVal::rgb(brand)),
+        // 日期条、系统消息、按钮和表情回应
+        (
+            "actionBackground",
+            ColorVal::rgba(brand, if d { 0x1f } else { 0x17 }),
+        ),
+        ("actionText", ColorVal::rgb(quiet)),
+        ("actionIcon", ColorVal::rgb(quiet)),
+        ("sideButtonIcon", ColorVal::rgb(quiet)),
+        ("botButtonText", ColorVal::rgb(p.get("normal"))),
+        ("pullingDownText", ColorVal::rgb(quiet)),
+        ("topicEmptyText", ColorVal::rgb(quiet)),
+        ("topicSeparatorText", ColorVal::rgb(quiet)),
+        ("progress", ColorVal::rgb(a)),
+        (
+            "reactionBackground",
+            ColorVal::rgba(brand, if d { 0x26 } else { 0x1a }),
+        ),
+        ("reactionText", ColorVal::rgb(quiet)),
+        ("reactionBackgroundSelected", ColorVal::rgb(p.get("fill"))),
+        ("reactionTextSelected", ColorVal::rgb(hex(spec.on_accent))),
+    ];
+    entries
+        .into_iter()
+        .map(|(k, v)| (format!("chat_compact_{k}"), v))
+        .collect()
 }
 
 fn android_dark_ui(spec: &ThemeSpec) -> IndexMap<String, ColorVal> {
@@ -327,7 +500,7 @@ fn android_dark_ui(spec: &ThemeSpec) -> IndexMap<String, ColorVal> {
     let m = |a: RgbF, b: &str, t: f64| round_rgb_f(mix(a, r[b], t));
 
     let entries: Vec<(&str, ColorVal)> = vec![
-        ("voipgroup_dialogBackground", ColorVal::rgb(rc("raised"))),
+        ("voipgroup_dialogBackground", ColorVal::rgb(rc("dialog"))),
         ("voipgroup_listeningText", ColorVal::rgb(rc("accent"))),
         ("voipgroup_actionBarItems", ColorVal::rgb(rc("text"))),
         ("voipgroup_nameText", ColorVal::rgb(rc("text"))),
@@ -449,7 +622,10 @@ fn android_dark_ui(spec: &ThemeSpec) -> IndexMap<String, ColorVal> {
         ("voipgroup_topPanelBlue2", ColorVal::rgb(rc("accent_mid"))),
         ("voipgroup_topPanelGreen1", ColorVal::rgb(rc("green_mid"))),
         ("voipgroup_topPanelGreen2", ColorVal::rgb(rc("teal"))),
-        ("voipgroup_topPanelGray", ColorVal::rgb(rc("icon"))),
+        (
+            "voipgroup_topPanelGray",
+            ColorVal::from_hex(spec.surface_hex("muted_badge")),
+        ),
     ];
     entries
         .into_iter()
@@ -472,10 +648,6 @@ fn android_identity(spec: &ThemeSpec, p: &Palette) -> IndexMap<String, ColorVal>
     ov.insert(
         "calls_callReceivedRedIcon".into(),
         ColorVal::rgb(round_rgb_f(p.get("danger"))),
-    );
-    ov.insert(
-        "wallet_inputCurrency".into(),
-        ColorVal::rgb(round_rgb_f(p.get("online"))),
     );
     ov
 }
@@ -1031,8 +1203,6 @@ fn android_overrides(
     put("location_actionActiveIcon", ColorVal::rgb(a));
     put("location_sendLocationIcon", ColorVal::rgb(WHITE));
     put("location_sendLocationText", ColorVal::rgb(p.get("brand")));
-    put("chat_compact_background", ColorVal::rgb(p.get("list")));
-
     for k in [
         "chat_inViews",
         "chat_inViewsSelected",
@@ -1072,7 +1242,8 @@ fn android_overrides(
         ColorVal::rgb(mix(if d { WHITE } else { BLACK }, p.get("bubble_in"), 0.1)),
     );
     put("chat_inBubbleLocationPlaceholder", ColorVal::rgba(a, 0x1e));
-    put("chat_editMediaButton", ColorVal::rgb(a));
+    // 只出现在永远深色的图片查看器和编辑器里，两款主题都用在深底上看得清的雾紫
+    put("chat_editMediaButton", ColorVal::from_hex("#7c82b8"));
     put(
         "chat_recordedVoiceDarkerBackground",
         ColorVal::rgb(mix(a, p.get("bubble_out"), 0.5)),
@@ -1096,8 +1267,6 @@ fn android_overrides(
             mix(a, p.get("muted"), 0.5)
         }),
     );
-    put("chat_compact_reactionBackgroundSelected", ColorVal::rgb(a));
-    put("chat_compact_reactionTextSelected", ColorVal::rgb(on));
     put(
         "sharedMedia_photoPlaceholder",
         ColorVal::rgb(if d { p.get("raised") } else { p.get("sunken") }),
@@ -1145,38 +1314,27 @@ fn android_overrides(
     put("chat_outBubbleGradient2", ColorVal::rgb(og[2]));
     put("chat_outBubbleGradient3", ColorVal::rgb(og[3]));
 
-    put(
-        "chat_attachGalleryBackground",
-        ColorVal::from_hex(spec.tone_hex("gallery")),
-    );
-    put(
-        "chat_attachPhotoBackground",
-        ColorVal::from_hex(spec.tone_hex("gallery")),
-    );
+    // 名字是附件菜单，实际用途是状态色底：Audio =「终止会话」「删除链接」按钮和失效链接，
+    // Location = 有效链接，Poll = 快到期的链接，都压白字或白图标（SessionBottomSheet、ManageLinksActivity）
+    let identity = identity_colors(d);
+    let tile = |t: &str, ratio: f64| {
+        ColorVal::rgb(fill_for_white(
+            rgb_to_f(parse_hex_rgb(spec.tone_hex(t))),
+            ratio,
+        ))
+    };
+    put("chat_attachGalleryBackground", ColorVal::rgb(p.get("fill")));
     put(
         "chat_attachAudioBackground",
-        ColorVal::from_hex(spec.tone_hex("audio")),
+        ColorVal::rgb(fill_for_white(p.get("danger"), 4.4)),
     );
-    put(
-        "chat_attachLocationBackground",
-        ColorVal::from_hex(spec.tone_hex("location")),
-    );
-    put(
-        "chat_attachContactBackground",
-        ColorVal::from_hex(spec.tone_hex("contact")),
-    );
+    put("chat_attachLocationBackground", tile("location", 3.7));
+    put("chat_attachContactBackground", tile("contact", 3.7));
     put(
         "chat_attachPollBackground",
-        ColorVal::from_hex(spec.tone_hex("poll")),
+        ColorVal::rgb(identity["color_yellow"]),
     );
-    put(
-        "chat_attachIcon",
-        if !d {
-            ColorVal::rgb(WHITE)
-        } else {
-            ColorVal::from_hex("#14131c")
-        },
-    );
+    put("chat_attachIcon", ColorVal::rgb(WHITE));
     put(
         "chat_attachContactText",
         ColorVal::from_hex(spec.tone_hex("contact")),
@@ -1351,7 +1509,6 @@ fn android_overrides(
         ColorVal::rgb(mix(oc, bo, 0.12)),
     );
     put("chat_outSpokenWord", ColorVal::rgb(oa));
-    put("chat_compact_spokenWord", ColorVal::rgb(p.get("brand")));
 
     let svc_rgb: RgbF = [
         p.service[0] as f64,
@@ -1369,26 +1526,11 @@ fn android_overrides(
             0xcc,
         ),
     );
-    if !d {
-        for k in [
-            "actionIcon",
-            "actionText",
-            "botButtonText",
-            "progress",
-            "pullingDownText",
-            "topicEmptyText",
-            "topicSeparatorText",
-            "outTranscribeButton",
-        ] {
-            put(&format!("chat_compact_{k}"), ColorVal::rgb(p.get("normal")));
-        }
-        put(
-            "chat_reactionServiceButtonTextSelected",
-            ColorVal::rgb(p.get("normal")),
-        );
-    }
 
-    for (k, v) in android_details(spec, p, a, on, bo) {
+    for (k, v) in android_details(spec, p, a, on) {
+        ov.insert(k, v);
+    }
+    for (k, v) in android_compact(spec, p) {
         ov.insert(k, v);
     }
     for (k, v) in android_dark_ui(spec) {

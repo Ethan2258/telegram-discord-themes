@@ -49,14 +49,14 @@ pub fn de(a: Rgb, b: Rgb) -> f64 {
 
 pub const NEUTRAL_LIGHT: &[&str] = &[
     "#ffffff", "#fbfcfe", "#f6f8fc", "#f1f4f9", "#eaeef5", "#e3e8f1", "#dde2ec", "#d5dbe7",
-    "#c5ccda", "#a8b0c1", "#8a93a6", "#6e7689", "#5b6273", "#4c5262", "#3a3f4b", "#2a2e37",
+    "#c5ccda", "#a8b0c1", "#8a93a6", "#747d91", "#646c7f", "#4c5262", "#3a3f4b", "#2a2e37",
     "#1e2128", "#07080a", "#000000",
 ];
 
 pub const NEUTRAL_DARK: &[&str] = &[
-    "#000000", "#0f0e15", "#15141d", "#1c1a26", "#211f2c", "#24222f", "#282636", "#2c2a3a",
-    "#353347", "#4a4860", "#5f5d78", "#77758e", "#8d8fa5", "#a8aabd", "#c4c6d4", "#e6e7ee",
-    "#f7f8fb", "#ffffff",
+    "#000000", "#0c0b11", "#110f18", "#15141d", "#1c1a26", "#211f2c", "#24222f", "#282636",
+    "#2c2a3a", "#353347", "#4a4860", "#5f5d78", "#77758e", "#8d8fa5", "#a8aabd", "#c4c6d4",
+    "#e6e7ee", "#f7f8fb", "#ffffff",
 ];
 
 pub struct SnapSpec<'a> {
@@ -69,10 +69,23 @@ pub struct SnapSpec<'a> {
     pub out_accent: &'a str,
     pub saved_avatar: [&'a str; 2],
     pub selection: &'a str,
-    pub danger: &'a str,
-    pub online: &'a str,
+    pub fill: [&'a str; 2],
+    pub danger: [&'a str; 3],
+    pub online: [&'a str; 3],
     pub tones: &'a [&'a str],
     pub names: &'a [&'a str],
+}
+
+/// 语义色家族：原色、浅底色、加深、提亮，再加上当文字用的深色档。
+fn semantic_family(shades: [&str; 3], dark: bool) -> Vec<Rgb> {
+    let mut fam = family_shades(parse_hex_rgb(shades[0]), dark).to_vec();
+    for s in &shades[1..] {
+        let c = parse_hex_rgb(s);
+        if !fam.contains(&c) {
+            fam.push(c);
+        }
+    }
+    fam
 }
 
 fn family_shades(c: Rgb, dark: bool) -> [Rgb; 4] {
@@ -132,9 +145,9 @@ fn min_by_de(candidates: &[Rgb], target: Rgb) -> Rgb {
 pub struct Snapper {
     neutral: Vec<Rgb>,
     neutral_plus_accent: Vec<Rgb>,
-    fam_red: [Rgb; 4],
-    fam_green: [Rgb; 4],
-    fam_orange: [Rgb; 4],
+    fam_red: Vec<Rgb>,
+    fam_green: Vec<Rgb>,
+    fam_orange: Vec<Rgb>,
     extra: Vec<Rgb>,
     sem: Vec<Rgb>,
     ah: f64,
@@ -183,6 +196,8 @@ impl Snapper {
             spec.saved_avatar[0],
             spec.saved_avatar[1],
             spec.selection,
+            spec.fill[0],
+            spec.fill[1],
         ];
         let mut ramp_set: IndexSet<Rgb> = IndexSet::new();
         for s_hex in anchor_strs {
@@ -195,12 +210,13 @@ impl Snapper {
             }
         }
 
-        let fam_red = family_shades(parse_hex_rgb(spec.danger), spec.dark);
-        let fam_green = family_shades(parse_hex_rgb(spec.online), spec.dark);
+        let fam_red = semantic_family(spec.danger, spec.dark);
+        let fam_green = semantic_family(spec.online, spec.dark);
         let fam_orange = family_shades(
             parse_hex_rgb(if !spec.dark { "#e3a23b" } else { "#f0b85c" }),
             spec.dark,
-        );
+        )
+        .to_vec();
         let mut extra = Vec::with_capacity(spec.tones.len() + spec.names.len());
         for &t in spec.tones {
             extra.push(parse_hex_rgb(t));
@@ -255,6 +271,10 @@ impl Snapper {
         if let Some(&cached) = self.cache.get(&rgb) {
             return cached;
         }
+        // 已经是设计 token 的颜色原样保留，只有推算出来的中间色才吸附
+        if self.neutral_plus_accent.contains(&rgb) || self.sem.contains(&rgb) {
+            return rgb;
+        }
         let res = if let Some(fam) = self.family(rgb) {
             min_by_de(fam, rgb)
         } else {
@@ -296,17 +316,83 @@ impl Snapper {
     }
 }
 
+/// 不参与吸附的颜色项（正则，从键名开头匹配）：本来就需要自己一套颜色的地方，和逐个核对过对比度的底色。
+const PROTECTED: &[&str] = &[
+    // 头像、名字、代码高亮、统计图、Premium、礼物、快拍
+    r"avatar_|code_|statistic|premium|gift|stories_circle|historyPeer|rank",
+    // 聊天背景和自己的气泡
+    r"chat_wallpaper|key_chat_wallpaper|chat_outBubble$|chat_outBubbleGradient|chat_outBubbleSelected",
+    r"chat_compact_outBackground|msgOutBg|chat_serviceBackground|msgServiceBg",
+    // 永远深色的界面：图片查看器、通话、语音聊天
+    r"voipgroup_|mediaview|call[A-Z]|calls_|groupCall|chat_editMediaButton|returnToCall|youtube|photoEditor|songCover",
+    // 支付和钱包
+    r"wallet_|wallet(Title|Top|Balance)|credits|currency|paymentsTip|passport",
+    // 压着白字的彩色底
+    r"color_|settingsIconBg|chat_attach\w*Background$|chat_attachContactText|msgFile\dBg|stickerPan|outdat",
+    r"botKb\w*(Primary|Danger|Success)Bg|trayCounterBg$|titleButtonCloseBg\w*Over$",
+];
+
 pub fn is_protected(key: &str) -> bool {
     static RE: OnceLock<Regex> = OnceLock::new();
-    let re = RE.get_or_init(|| {
-        Regex::new(concat!(
-            r"^(avatar_|code_|statistic|premium|voipgroup_|color_|gift|stories_circle|calls_|msgOutBg|",
-            r"wallet_|key_chat_wallpaper|chat_wallpaper|chat_outBubble$|chat_outBubbleGradient\d?$|chat_outBubbleGradientAnimated|",
-            r"historyPeer|settingsIconBg|mediaview|call[A-Z]|groupCall|credits|premiumButton|premiumIcon|statisticsChart|",
-            r"youtube|stickerPan|walletTitle|walletTop|walletBalance|photoEditor|songCover|outdat|paymentsTip|currency|rank|",
-            r"msgFile\dBg\w*|passport|returnToCall|chat_serviceBackground|msgServiceBg|historyComposeAreaBg_never|chat_attach\w*Background$|chat_attachContactText)"
-        ))
-        .unwrap()
-    });
-    re.is_match(key)
+    RE.get_or_init(|| Regex::new(&format!("^(?:{})", PROTECTED.join("|"))).unwrap())
+        .is_match(key)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::color::{contrast_f, hexc, WHITE};
+    use crate::spec::{all_themes, ThemeSpec};
+
+    fn snapped(spec: &ThemeSpec, tokens: &[(&str, &str)]) -> Vec<String> {
+        let tones: Vec<&str> = spec.tones.iter().map(|&(_, v)| v).collect();
+        let names: Vec<&str> = spec.names.iter().map(|&(_, v)| v).collect();
+        let snap_spec = spec.to_snap_spec(&tones, &names);
+        let mut snapper = Snapper::new(&snap_spec);
+        tokens
+            .iter()
+            .filter_map(|&(k, v)| {
+                let c = parse_hex_rgb(v);
+                let s = snapper.snap(c);
+                (s != c).then(|| format!("{k} {v} -> {}", hexc(rgb_to_f(s))))
+            })
+            .collect()
+    }
+
+    /// `spec.rs` 里写的颜色必须原样出现在主题里。新加的 token 要放进色阶，否则会被悄悄换成最近的一档。
+    #[test]
+    fn design_tokens_survive_snapping() {
+        let mut moved = Vec::new();
+        for spec in all_themes() {
+            let mut tokens: Vec<(&str, &str)> = spec.text.to_vec();
+            tokens.extend(&spec.surfaces);
+            tokens.extend(&spec.tones);
+            tokens.extend(&spec.names);
+            tokens.extend([
+                ("tertiary", spec.tertiary),
+                ("selection", spec.selection),
+                ("accent", spec.accent),
+                ("accent_dark", spec.accent_dark),
+                ("on_accent", spec.on_accent),
+                ("title_color", spec.title_color),
+                ("out_text", spec.out_text),
+                ("out_text2", spec.out_text2),
+                ("out_accent", spec.out_accent),
+                ("out_ctl", spec.out_ctl),
+                ("out_ctl_on", spec.out_ctl_on),
+            ]);
+            moved.extend(snapped(&spec, &tokens));
+        }
+        assert!(moved.is_empty(), "{moved:#?}");
+    }
+
+    #[test]
+    fn fills_carry_white_text() {
+        for spec in all_themes() {
+            for k in ["fill", "fill_over"] {
+                let r = contrast_f(WHITE, rgb_to_f(parse_hex_rgb(spec.surface_hex(k))));
+                assert!(r >= 4.5, "{} {k}: {r:.2}", spec.title);
+            }
+        }
+    }
 }

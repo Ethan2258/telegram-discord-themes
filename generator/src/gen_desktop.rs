@@ -14,8 +14,8 @@ use crate::color::{hexc, mix, parse_hex_rgb, parse_tdesk_hex, rgb_to_f, Rgba, BL
 use crate::fixers::fix_desktop;
 use crate::ramps::{is_protected, Snapper};
 use crate::spec::{
-    avatar_pair, avatar_tone_hex, dark_ui, darkify, ensure_contrast, identity_colors, recolor,
-    render_freeform_jpeg, round_rgb_f, ColorVal, Palette, ThemeSpec,
+    avatar_pair, avatar_tone_hex, dark_ui, darkify, ensure_contrast, fill_for_white,
+    identity_colors, recolor, render_freeform_jpeg, round_rgb_f, ColorVal, Palette, ThemeSpec,
 };
 
 fn tdesk_base(upstream_dir: &Path, dark: bool) -> Result<Vec<(String, String)>, String> {
@@ -132,7 +132,7 @@ fn tdesk_identity(spec: &ThemeSpec, p: &Palette) -> IndexMap<String, ColorVal> {
         ("mediaviewFileBlueCornerFg", ColorVal::rgb(id["file_blue"])),
         (
             "paymentsTipActive",
-            ColorVal::rgb(round_rgb_f(p.get("online"))),
+            ColorVal::rgb(round_rgb_f(p.get("online_text"))),
         ),
         (
             "searchedTextMatchBg",
@@ -178,11 +178,17 @@ fn tdesk_overrides(spec: &ThemeSpec, p: &Palette) -> IndexMap<String, ColorVal> 
     put("windowBoldFgOver", ColorVal::rgb(p.get("header")));
     put("windowBgActive", ColorVal::rgb(brand));
     put("windowActiveTextFg", ColorVal::rgb(p.get("brand")));
-    put("activeButtonBg", ColorVal::rgb(brand));
-    put("activeButtonBgOver", ColorVal::rgb(brand_dark));
+    // 主按钮在电脑版有 160 多个样式在用，底色只当底色，可以放心取压白字够清楚的那一档
+    put("activeButtonBg", ColorVal::rgb(p.get("fill")));
+    put("activeButtonBgOver", ColorVal::rgb(p.get("fill_over")));
+    // 按下的波纹：浅色主题往深走，深色主题往亮走，才和悬停色分得开
     put(
         "activeButtonBgRipple",
-        ColorVal::rgb(mix(BLACK, brand, 0.25)),
+        ColorVal::rgb(if d {
+            brand
+        } else {
+            mix(BLACK, p.get("fill_over"), 0.15)
+        }),
     );
     put("lightButtonFg", ColorVal::rgb(p.get("brand")));
     put("lightButtonBgOver", ColorVal::rgb(p.get("hover")));
@@ -193,9 +199,9 @@ fn tdesk_overrides(spec: &ThemeSpec, p: &Palette) -> IndexMap<String, ColorVal> 
     put("dialogsNameFg", ColorVal::rgb(p.get("header")));
     put("dialogsTextFg", ColorVal::rgb(p.get("muted")));
     put("dialogsTextFgService", ColorVal::rgb(p.get("brand")));
-    put("dialogsDraftFg", ColorVal::rgb(p.get("danger")));
+    put("dialogsDraftFg", ColorVal::rgb(p.get("danger_text")));
     put("dialogsDateFg", ColorVal::rgb(p.get("tertiary")));
-    put("dialogsUnreadBg", ColorVal::rgb(brand));
+    put("dialogsUnreadBg", ColorVal::rgb(p.get("fill")));
     put("dialogsUnreadBgMuted", ColorVal::rgb(p.get("muted_badge")));
     put("dialogsSentIconFg", ColorVal::rgb(p.get("brand")));
     put("dialogsVerifiedIconBg", ColorVal::rgb(brand));
@@ -210,7 +216,7 @@ fn tdesk_overrides(spec: &ThemeSpec, p: &Palette) -> IndexMap<String, ColorVal> 
         "sideBarIconFgActive",
         ColorVal::rgb(if !d { brand } else { p.get("brand") }),
     );
-    put("sideBarBadgeBg", ColorVal::rgb(brand));
+    put("sideBarBadgeBg", ColorVal::rgb(p.get("fill")));
     put("sideBarBadgeBgMuted", ColorVal::rgb(p.get("muted_badge")));
     put("historyComposeAreaFg", ColorVal::rgb(p.get("normal")));
     put("historyComposeAreaFgService", ColorVal::rgb(p.get("muted")));
@@ -285,8 +291,34 @@ fn tdesk_overrides(spec: &ThemeSpec, p: &Palette) -> IndexMap<String, ColorVal> 
     put("emojiPanBg", ColorVal::rgb(base));
     put("notificationBg", ColorVal::rgb(base));
     put("windowShadowFgFallback", ColorVal::rgb(base));
-    put("titleBg", ColorVal::rgb(base));
-    put("titleBgActive", ColorVal::rgb(base));
+    // 窗口标题栏：三个按钮平时和标题栏同色，悬停才有底色
+    for k in [
+        "titleBg",
+        "titleBgActive",
+        "titleButtonBg",
+        "titleButtonBgActive",
+        "titleButtonCloseBg",
+        "titleButtonCloseBgActive",
+    ] {
+        put(k, ColorVal::rgb(base));
+    }
+    for k in ["titleButtonFg", "titleButtonCloseFg"] {
+        put(k, ColorVal::rgb(p.get("tertiary")));
+    }
+    for k in ["titleButtonFgActive", "titleButtonCloseFgActive"] {
+        put(k, ColorVal::rgb(p.get("interactive")));
+    }
+    for k in ["titleButtonFgOver", "titleButtonFgActiveOver"] {
+        put(k, ColorVal::rgb(p.get("normal")));
+    }
+    for k in ["titleButtonBgOver", "titleButtonBgActiveOver"] {
+        put(k, ColorVal::rgb(p.get("ripple")));
+    }
+    // 设置里"自定义通知"的示意小图
+    put("notificationSampleNameFg", ColorVal::rgb(p.get("muted")));
+    for k in ["notificationSampleTextFg", "notificationSampleCloseFg"] {
+        put(k, ColorVal::rgb(p.get("tertiary")));
+    }
     put("topBarBg", ColorVal::rgb(base));
     put("historyComposeAreaBg", ColorVal::rgb(base));
     put("historyComposeButtonBg", ColorVal::rgb(base));
@@ -316,10 +348,10 @@ fn tdesk_overrides(spec: &ThemeSpec, p: &Palette) -> IndexMap<String, ColorVal> 
     put("dialogsDateFgOver", ColorVal::rgb(p.get("tertiary")));
     put("dialogsTextFgOver", ColorVal::rgb(p.get("muted")));
     put("dialogsTextFgServiceOver", ColorVal::rgb(p.get("brand")));
-    put("dialogsDraftFgOver", ColorVal::rgb(p.get("danger")));
+    put("dialogsDraftFgOver", ColorVal::rgb(p.get("danger_text")));
     put("dialogsVerifiedIconBgOver", ColorVal::rgb(brand));
     put("dialogsVerifiedIconFgOver", ColorVal::rgb(on_accent));
-    put("dialogsUnreadBgOver", ColorVal::rgb(brand));
+    put("dialogsUnreadBgOver", ColorVal::rgb(p.get("fill")));
     put(
         "dialogsUnreadBgMutedOver",
         ColorVal::rgb(p.get("muted_badge")),
@@ -354,24 +386,24 @@ fn tdesk_overrides(spec: &ThemeSpec, p: &Palette) -> IndexMap<String, ColorVal> 
         "dialogsDateFgActive",
         ColorVal::rgb(ensure_contrast(p.get("muted"), &[sel], 3.0)),
     );
-    put("dialogsUnreadBgActive", ColorVal::rgb(brand));
+    put("dialogsUnreadBgActive", ColorVal::rgb(p.get("fill")));
     put("dialogsUnreadFgActive", ColorVal::rgb(on_accent));
     put("dialogsSentIconFgActive", ColorVal::rgb(p.get("brand")));
     put(
         "dialogsUnreadBgMutedActive",
         ColorVal::rgb(p.get("muted_badge")),
     );
-    put("dialogsDraftFgActive", ColorVal::rgb(p.get("danger")));
+    put("dialogsDraftFgActive", ColorVal::rgb(p.get("danger_text")));
     put("dialogsVerifiedIconBgActive", ColorVal::rgb(brand));
     put("activeButtonFg", ColorVal::rgb(on_accent));
     put("activeButtonFgOver", ColorVal::rgb(on_accent));
     put(
         "activeButtonSecondaryFg",
-        ColorVal::rgb(mix(on_accent, brand, 0.72)),
+        ColorVal::rgb(mix(on_accent, p.get("fill"), 0.85)),
     );
     put(
         "activeButtonSecondaryFgOver",
-        ColorVal::rgb(mix(on_accent, brand_dark, 0.72)),
+        ColorVal::rgb(mix(on_accent, p.get("fill_over"), 0.85)),
     );
     put("windowFgActive", ColorVal::rgb(WHITE));
     put("dialogsUnreadFg", ColorVal::rgb(on_accent));
@@ -431,9 +463,30 @@ fn tdesk_overrides(spec: &ThemeSpec, p: &Palette) -> IndexMap<String, ColorVal> 
         ("settingsIconBg6", "Violet"),
         ("settingsIconBg8", "Yellow"),
     ] {
-        put(k, ColorVal::from_hex(avatar_tone_hex(col)));
+        // 图标是白色的，橙和黄要压深一点才看得清
+        let tone = rgb_to_f(parse_hex_rgb(avatar_tone_hex(col)));
+        put(k, ColorVal::rgb(fill_for_white(tone, 3.1)));
     }
     put("settingsIconBgArchive", ColorVal::rgb(p.get("muted_badge")));
+
+    // 机器人的彩色按钮：字是写死的白色，底色用实心，和 Discord 的按钮一样
+    let danger_fill = fill_for_white(p.get("danger"), 4.4);
+    let online_fill = fill_for_white(p.get("online"), 3.9);
+    for (kind, c) in [
+        ("Primary", p.get("fill")),
+        ("Danger", danger_fill),
+        ("Success", online_fill),
+    ] {
+        put(&format!("botKb{kind}Bg"), ColorVal::rgb(c));
+        put(&format!("botKbInline{kind}Bg"), ColorVal::rgb(c));
+    }
+    for k in [
+        "trayCounterBg",
+        "titleButtonCloseBgOver",
+        "titleButtonCloseBgActiveOver",
+    ] {
+        put(k, ColorVal::rgb(danger_fill));
+    }
     put("settingsIconFg", ColorVal::rgb(WHITE));
     put("historyPeerUserpicFg", ColorVal::rgb(WHITE));
     put(
@@ -490,10 +543,6 @@ fn tdesk_overrides(spec: &ThemeSpec, p: &Palette) -> IndexMap<String, ColorVal> 
     let mono_in = ensure_contrast(p.get("brand"), &[p.get("bubble_in")], 4.5);
     put("msgInMonoFg", ColorVal::rgb(mono_in));
     put("msgInMonoFgSelected", ColorVal::rgb(mono_in));
-    put(
-        "boxTextFgGood",
-        ColorVal::rgb(ensure_contrast(p.get("online"), &[p.get("list")], 3.0)),
-    );
     put("contactsStatusFgOnline", ColorVal::rgb(p.get("brand")));
     put("msgWaveformInActive", ColorVal::rgb(brand));
     put("msgWaveformInActiveSelected", ColorVal::rgb(brand_dark));
@@ -534,35 +583,23 @@ fn tdesk_overrides(spec: &ThemeSpec, p: &Palette) -> IndexMap<String, ColorVal> 
     );
     put("historyCallArrowInFg", ColorVal::rgb(p.get("online")));
     put("dialogsSentIconFgOver", ColorVal::rgb(p.get("brand")));
-    put("msgFile1Bg", ColorVal::from_hex(spec.tone_hex("file")));
-    put("msgFile2Bg", ColorVal::from_hex(spec.tone_hex("location")));
-    put("msgFile3Bg", ColorVal::from_hex(spec.tone_hex("audio")));
-    put("msgFile4Bg", ColorVal::from_hex(spec.tone_hex("contact")));
-
-    let file_tones = ["file", "location", "audio", "contact"];
-    for (idx, t) in file_tones.iter().enumerate() {
+    // 文件类型色块，上面是白色的扩展名（overviewFileExtFg）
+    for (idx, t) in ["file", "location", "audio", "contact"].iter().enumerate() {
         let i = idx + 1;
-        let base_t = rgb_to_f(parse_hex_rgb(spec.tone_hex(t)));
-        for sfx in ["Over", "Selected"] {
+        let tile = fill_for_white(rgb_to_f(parse_hex_rgb(spec.tone_hex(t))), 3.7);
+        put(&format!("msgFile{i}Bg"), ColorVal::rgb(tile));
+        for (sfx, k) in [("Over", 0.18), ("Selected", 0.18), ("Dark", 0.3)] {
             put(
                 &format!("msgFile{i}Bg{sfx}"),
-                ColorVal::rgb(mix(BLACK, base_t, 0.18)),
+                ColorVal::rgb(mix(BLACK, tile, k)),
             );
         }
-    }
-    for (idx, t) in file_tones.iter().enumerate() {
-        let i = idx + 1;
-        let base_t = rgb_to_f(parse_hex_rgb(spec.tone_hex(t)));
-        put(
-            &format!("msgFile{i}BgDark"),
-            ColorVal::rgb(mix(BLACK, base_t, 0.3)),
-        );
     }
 
     // second pass over small places
     let ter = p.get("tertiary");
     put("placeholderFg", ColorVal::rgb(ter));
-    put("placeholderFgActive", ColorVal::rgb(p.get("muted_badge")));
+    put("placeholderFgActive", ColorVal::rgb(p.get("faint")));
     put("emojiIconFg", ColorVal::rgb(ter));
     put("emojiPanHeaderFg", ColorVal::rgb(p.get("muted")));
     put("menuSubmenuArrowFg", ColorVal::rgb(ter));
@@ -578,9 +615,18 @@ fn tdesk_overrides(spec: &ThemeSpec, p: &Palette) -> IndexMap<String, ColorVal> 
         "inputBorderFg",
         ColorVal::from_hex(if !d { "#c5ccda" } else { "#4a4860" }),
     );
-    put("smallCloseIconFg", ColorVal::rgb(p.get("muted_badge")));
+    put("smallCloseIconFg", ColorVal::rgb(ter));
     put("smallCloseIconFgOver", ColorVal::rgb(p.get("muted")));
     put("activeLineFgError", ColorVal::rgb(p.get("danger")));
+    // 当文字用的红和绿（退出登录、删除按钮，用户名可用 / 已占用）
+    // 按钮文字还会画在深色的语音聊天面板上，取折中档
+    for k in ["attentionButtonFg", "attentionButtonFgOver"] {
+        put(k, ColorVal::rgb(p.get("danger_bold")));
+    }
+    put("boxTextFgError", ColorVal::rgb(p.get("danger_text")));
+    for k in ["boxTextFgGood", "secretChatFg"] {
+        put(k, ColorVal::rgb(p.get("online_text")));
+    }
 
     for (k, v) in tdesk_dark_ui(spec, p) {
         ov.insert(k, v);

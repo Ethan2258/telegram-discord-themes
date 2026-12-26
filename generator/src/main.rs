@@ -8,6 +8,7 @@ mod gen_android;
 mod gen_desktop;
 mod gen_ios;
 mod package;
+mod pairs;
 mod ramps;
 mod spec;
 
