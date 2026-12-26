@@ -10,15 +10,16 @@ use regex::Regex;
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, DateTime, ZipWriter};
 
-use crate::color::{hexc, mix, parse_hex_rgb, parse_tdesk_hex, rgb_to_f, Rgba, BLACK, WHITE};
+use crate::color::{mix, parse_hex_rgb, parse_tdesk_hex, rgb_to_f, Rgba, BLACK, WHITE};
 use crate::fixers::fix_desktop;
 use crate::ramps::{is_protected, Snapper};
 use crate::spec::{
     avatar_pair, avatar_tone_hex, dark_ui, darkify, ensure_contrast, fill_for_white,
     identity_colors, recolor, render_freeform_jpeg, round_rgb_f, ColorVal, Palette, ThemeSpec,
+    CHART_LINES,
 };
 
-fn tdesk_base(upstream_dir: &Path, dark: bool) -> Result<Vec<(String, String)>, String> {
+pub fn tdesk_base(upstream_dir: &Path, dark: bool) -> Result<Vec<(String, String)>, String> {
     static LINE_RE: OnceLock<Regex> = OnceLock::new();
     let line_re =
         LINE_RE.get_or_init(|| Regex::new(r"^(\w+):\s*([#\w]+)(?:\s*\|\s*\w+)?;").unwrap());
@@ -119,7 +120,24 @@ fn tdesk_dark_ui(spec: &ThemeSpec, p: &Palette) -> IndexMap<String, ColorVal> {
 
 fn tdesk_identity(spec: &ThemeSpec, p: &Palette) -> IndexMap<String, ColorVal> {
     let id = identity_colors(spec.dark);
+    let mut ov: IndexMap<String, ColorVal> = IndexMap::new();
+    for (line, color) in CHART_LINES {
+        let (first, rest) = line.split_at(1);
+        ov.insert(
+            format!("statisticsChartLine{}{rest}", first.to_uppercase()),
+            ColorVal::rgb(id[color]),
+        );
+    }
     let entries: Vec<(&str, ColorVal)> = vec![
+        // 窗口顶部「系统版本太旧」的提示条，上面是白字
+        (
+            "outdateSoonBg",
+            ColorVal::rgb(fill_for_white(id["color_orange"], 4.5)),
+        ),
+        (
+            "outdatedBg",
+            ColorVal::rgb(fill_for_white(p.get("danger"), 4.5)),
+        ),
         ("mediaviewFileRedCornerFg", ColorVal::rgb(id["file_red"])),
         (
             "mediaviewFileYellowCornerFg",
@@ -147,10 +165,8 @@ fn tdesk_identity(spec: &ThemeSpec, p: &Palette) -> IndexMap<String, ColorVal> {
             ColorVal::from_hex(if !spec.dark { "#1e2128" } else { "#15141d" }),
         ),
     ];
-    entries
-        .into_iter()
-        .map(|(k, v)| (k.to_string(), v))
-        .collect()
+    ov.extend(entries.into_iter().map(|(k, v)| (k.to_string(), v)));
+    ov
 }
 
 fn tdesk_overrides(spec: &ThemeSpec, p: &Palette) -> IndexMap<String, ColorVal> {
@@ -707,16 +723,17 @@ pub fn build_desktop(
 
     if spec.dark {
         for (k, v) in &light_base {
-            if keys.contains(k) || ov.contains_key(k) || !v.starts_with('#') {
+            if keys.contains(k) || ov.contains_key(k) {
+                continue;
+            }
+            // 引用别的颜色项的照抄，写全了才不受客户端以后改默认值的影响
+            if !v.starts_with('#') {
+                lines.push(format!("{k}: {v};"));
                 continue;
             }
             let (rgb, a) = parse_tdesk_hex(v);
-            if k.starts_with("statisticsChartLine") {
-                let nr = recolor(rgb, spec, k);
-                lines.push(format!("{k}: {};", hexc(rgb_to_f(nr))));
-                continue;
-            }
             if is_protected(k) {
+                lines.push(format!("{k}: {};", v.to_lowercase()));
                 continue;
             }
             let argb = darkify(

@@ -13,6 +13,7 @@ use crate::ramps::{is_protected, Snapper};
 use crate::spec::{
     avatar_pair, avatar_tone_hex, dark_ui, darkify, ensure_contrast, fill_for_white,
     identity_colors, recolor, round_rgb_f, tone_on, tone_on_out, ColorVal, Palette, ThemeSpec,
+    CHART_LINES,
 };
 
 fn java_color(val: &str, consts: &HashMap<String, i64>) -> Option<i64> {
@@ -99,7 +100,7 @@ pub fn android_defaults(upstream_dir: &Path) -> Result<AndroidDefaults, String> 
     Ok((base, brand))
 }
 
-fn android_base(upstream_dir: &Path, dark: bool) -> Result<IndexMap<String, u32>, String> {
+pub fn android_base(upstream_dir: &Path, dark: bool) -> Result<IndexMap<String, u32>, String> {
     let (base, _) = android_defaults(upstream_dir)?;
     if !dark {
         return Ok(base);
@@ -634,13 +635,37 @@ fn android_dark_ui(spec: &ThemeSpec) -> IndexMap<String, ColorVal> {
 }
 
 fn android_identity(spec: &ThemeSpec, p: &Palette) -> IndexMap<String, ColorVal> {
-    let id = identity_colors(spec.dark);
+    let identity = identity_colors(spec.dark);
     let mut ov = IndexMap::new();
-    for (k, v) in id {
+    for (&k, &v) in &identity {
         if k.starts_with("color_") || k.starts_with("stories_circle") {
             ov.insert(k.to_string(), ColorVal::rgb(v));
         }
     }
+    for (line, color) in CHART_LINES {
+        ov.insert(
+            format!("statisticChartLine_{line}"),
+            ColorVal::rgb(identity[color]),
+        );
+    }
+    ov.insert(
+        "statisticChartLineEmpty".into(),
+        ColorVal::rgb(p.get("divider")),
+    );
+    ov.insert(
+        "statisticChartActiveLine".into(),
+        ColorVal::rgba(if spec.dark { WHITE } else { BLACK }, 0x33),
+    );
+    // 坐标轴文字
+    for k in ["statisticChartSignature", "statisticChartSignatureAlpha"] {
+        ov.insert(k.into(), ColorVal::rgb(p.get("tertiary")));
+    }
+    // 礼物角标，上面是白字
+    ov.insert("gift_ribbon".into(), ColorVal::rgb(p.get("fill")));
+    ov.insert(
+        "gift_ribbon_soldout".into(),
+        ColorVal::rgb(fill_for_white(p.get("danger"), 4.4)),
+    );
     ov.insert(
         "calls_callReceivedGreenIcon".into(),
         ColorVal::rgb(round_rgb_f(p.get("online"))),
@@ -1172,6 +1197,12 @@ fn android_overrides(
     put("premiumGradientBottomSheet1", ColorVal::rgb(pg[1]));
     put("premiumGradientBottomSheet2", ColorVal::rgb(pg[2]));
     put("premiumGradientBottomSheet3", ColorVal::rgb(pg[4]));
+    // 渐变上的星星、标题和粒子一律用白色，和按钮文字一致
+    put("premiumStarGradient1", ColorVal::rgb(WHITE));
+    put("premiumStarGradient2", ColorVal::from_hex("#e6e7ee"));
+    put("premiumStartSmallStarsColor", ColorVal::rgba(WHITE, 0x5a));
+    put("premiumStartSmallStarsColor2", ColorVal::rgba(WHITE, 0x5a));
+    put("premiumGradientBackgroundOverlay", ColorVal::rgb(WHITE));
     put("premiumCoinGradient1", ColorVal::rgb(pg[1]));
     put("premiumCoinGradient2", ColorVal::rgb(pg[4]));
 

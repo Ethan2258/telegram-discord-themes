@@ -11,8 +11,10 @@ use zip::ZipArchive;
 
 use crate::color::{lum_u8, parse_hex_rgb, rgb_to_f, rgb_to_hls, Rgb, Rgba};
 use crate::fixers::ios_rgba;
+use crate::gen_android::android_base;
+use crate::gen_desktop::tdesk_base;
 use crate::pairs;
-use crate::ramps::de;
+use crate::ramps::{de, lab};
 
 const THEMES: &[&str] = &["Retro Raincloud", "Dusk"];
 const BLUE_DE: f64 = 15.0;
@@ -53,6 +55,23 @@ fn is_stock(c: Rgba) -> bool {
         && (0.3 < l && l < 0.85)
         && ((185.0..=215.0).contains(&hd) || (95.0..=175.0).contains(&hd))
 }
+
+/// 和 Telegram 自己的取值几乎一样的鲜艳颜色：这一项漏掉了，没有跟着主题走。
+fn is_unthemed(ours: Rgba, stock: Rgb) -> bool {
+    let c = [ours[0], ours[1], ours[2]];
+    let (_, a, b) = lab(c);
+    ours[3] > 0x30 && a.hypot(b) > 25.0 && de(c, stock) < 3.0
+}
+
+/// 故意保留的原色：YouTube 的品牌红，和 Telegram Stars 的金色。
+const DESKTOP_KEEPS_STOCK: &[&str] = &[
+    "youtubePlayIconBg",
+    "creditsBg1",
+    "creditsBg2",
+    "creditsBg3",
+    "creditsFg",
+    "creditsStroke",
+];
 
 fn platform_dir(ext: &str) -> &'static str {
     match ext {
@@ -170,12 +189,8 @@ fn check_android(
 ) -> Result<(), String> {
     let path = theme_file(theme_dir, name, "attheme");
     let (known, with_default, tints) = android_sources(upstream_dir)?;
-    let optional_re = Regex::new(
-        r"^(wallpaperFileOffset|chat_wallpaper_gradient_rotation|statisticChart\w*|premium\w*)$",
-    )
-    .unwrap();
-    let stock_ok_re =
-        Regex::new(r"^(statisticChart\w*|gift_\w*|premium\w*|stars\w*|color_\w*|avatar_\w*|calls_\w*|voipgroup_\w*|code_\w*)$").unwrap();
+    // 这两项不是颜色
+    let optional = ["wallpaperFileOffset", "chat_wallpaper_gradient_rotation"];
     let line_re = Regex::new(r"^(\w+)=(#[0-9a-f]{8}|-?\d+)$").unwrap();
 
     let text =
@@ -221,7 +236,7 @@ fn check_android(
     }
     let missing: Vec<&String> = with_default
         .difference(&seen_set)
-        .filter(|k| !optional_re.is_match(k))
+        .filter(|k| !optional.contains(&k.as_str()))
         .collect();
     if !missing.is_empty() {
         let mut m = missing;
@@ -293,13 +308,7 @@ fn check_android(
 
     let hits: Vec<&String> = d
         .iter()
-        .filter(|(k, c)| {
-            c[3] > 0x30
-                && is_stock(**c)
-                && !k.starts_with("statisticChart")
-                && !k.starts_with("calls_")
-                && !k.starts_with("avatar_")
-        })
+        .filter(|(_, c)| c[3] > 0x30 && is_stock(**c))
         .map(|(k, _)| k)
         .collect();
     if !hits.is_empty() {
@@ -324,13 +333,31 @@ fn check_android(
 
     let left: Vec<&String> = d
         .iter()
-        .filter(|(k, c)| tints.get(*k) == Some(&[c[0], c[1], c[2]]) && !stock_ok_re.is_match(k))
+        .filter(|(k, c)| tints.get(*k) == Some(&[c[0], c[1], c[2]]))
         .map(|(k, _)| k)
         .collect();
     if !left.is_empty() {
         fail(
             errors,
             format!("android {name}: Telegram tints left unthemed: {left:?}"),
+        );
+    }
+
+    let stock = android_base(upstream_dir, name == "Dusk")?;
+    let mut unthemed: Vec<&String> = d
+        .iter()
+        .filter(|(k, c)| {
+            stock
+                .get(*k)
+                .is_some_and(|v| is_unthemed(**c, [(v >> 16) as u8, (v >> 8) as u8, *v as u8]))
+        })
+        .map(|(k, _)| k)
+        .collect();
+    unthemed.sort();
+    if !unthemed.is_empty() {
+        fail(
+            errors,
+            format!("android {name}: still Telegram's own vivid colour: {unthemed:?}"),
         );
     }
 
@@ -423,6 +450,14 @@ fn check_desktop(
             format!("desktop {name}: keys Telegram does not know: {unknown:?}"),
         );
     }
+    let mut missing: Vec<&String> = pal.keys().filter(|k| !raw.contains_key(*k)).collect();
+    missing.sort();
+    if !missing.is_empty() {
+        fail(
+            errors,
+            format!("desktop {name}: keys left on Telegram defaults: {missing:?}"),
+        );
+    }
     let mut dangling: Vec<&String> = raw
         .iter()
         .filter(|(_, v)| !v.starts_with('#') && !pal.contains_key(*v))
@@ -461,15 +496,7 @@ fn check_desktop(
 
     let hits: Vec<&String> = pal
         .keys()
-        .filter(|k| {
-            resolve_desktop(k, &raw, &pal, 0).is_some_and(|c| c[3] > 0x30 && is_stock(c))
-                && !k.starts_with("statisticsChart")
-                && !k.starts_with("mediaview")
-                && !k.starts_with("call")
-                && !k.starts_with("groupCall")
-                && !k.starts_with("historyPeer")
-                && !k.starts_with("settingsIconBg")
-        })
+        .filter(|k| resolve_desktop(k, &raw, &pal, 0).is_some_and(|c| c[3] > 0x30 && is_stock(c)))
         .collect();
     if !hits.is_empty() {
         fail(
@@ -489,6 +516,26 @@ fn check_desktop(
         fail(
             errors,
             format!("desktop {name}: colours that read as Telegram blue (including built-in defaults): {blues:?}"),
+        );
+    }
+
+    let stock: HashMap<String, String> = tdesk_base(upstream_dir, name == "Dusk")?
+        .into_iter()
+        .collect();
+    let mut unthemed: Vec<&String> = pal
+        .keys()
+        .filter(|k| !DESKTOP_KEEPS_STOCK.contains(&k.as_str()))
+        .filter(|k| {
+            let ours = resolve_desktop(k, &raw, &pal, 0);
+            let theirs = resolve_desktop(k, &stock, &pal, 0);
+            matches!((ours, theirs), (Some(o), Some(t)) if is_unthemed(o, [t[0], t[1], t[2]]))
+        })
+        .collect();
+    unthemed.sort();
+    if !unthemed.is_empty() {
+        fail(
+            errors,
+            format!("desktop {name}: still Telegram's own vivid colour: {unthemed:?}"),
         );
     }
 

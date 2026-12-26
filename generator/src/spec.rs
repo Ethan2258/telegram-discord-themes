@@ -274,7 +274,7 @@ pub fn all_themes() -> Vec<ThemeSpec> {
             tertiary: "#646c7f",
             selection: "#dfe1ef",
             story_ring: ["#5b8199", "#8c8ab3"],
-            premium: ["#5a8a9a", "#767eb4", "#606aa9", "#7468a3", "#86729e"],
+            premium: ["#4d7a8a", "#666fa8", "#606aa9", "#7468a3", "#806c98"],
             tones: [
                 ("gallery", "#606aa9"),
                 ("file", "#5a849c"),
@@ -366,7 +366,7 @@ pub fn all_themes() -> Vec<ThemeSpec> {
             tertiary: "#8d8fa5",
             selection: "#2e3150",
             story_ring: ["#a493b3", "#95a3c6"],
-            premium: ["#6f8fb0", "#7c82b8", "#857cb0", "#8f78a8", "#9a78a0"],
+            premium: ["#567899", "#6a70a6", "#736a9e", "#7d6697", "#88668f"],
             tones: [
                 ("gallery", "#9aa0d0"),
                 ("file", "#8fb0c8"),
@@ -693,6 +693,7 @@ pub fn identity_colors(dark: bool) -> HashMap<&'static str, RgbF> {
             ("color_yellow", "#987425"),
             ("color_purple", "#7c65b6"),
             ("color_cyan", "#3d8286"),
+            ("chart_indigo", "#45437f"),
             ("stories_circle_closeFriends1", "#93bf6a"),
             ("stories_circle_closeFriends2", "#4f9f72"),
             ("stories_circle_live1", "#d85f4a"),
@@ -715,6 +716,7 @@ pub fn identity_colors(dark: bool) -> HashMap<&'static str, RgbF> {
             ("color_yellow", "#a0803a"),
             ("color_purple", "#9177c6"),
             ("color_cyan", "#528e8e"),
+            ("chart_indigo", "#aaa5df"),
             ("stories_circle_closeFriends1", "#b4d48a"),
             ("stories_circle_closeFriends2", "#6cb88e"),
             ("stories_circle_live1", "#d85f4a"),
@@ -730,6 +732,22 @@ pub fn identity_colors(dark: bool) -> HashMap<&'static str, RgbF> {
         .map(|&(k, v)| (k, rgb_to_f(parse_hex_rgb(v))))
         .collect()
 }
+
+/// 统计图、存储空间和流量环形图的颜色：(Telegram 的颜色名, 身份色)。
+/// 环形图上压着白字，折线画在列表上，所以直接用两头都看得清的身份色。
+pub const CHART_LINES: [(&str, &str); 10] = [
+    ("blue", "color_blue"),
+    ("green", "color_green"),
+    ("red", "color_red"),
+    ("lightblue", "color_lightblue"),
+    ("lightgreen", "color_lightgreen"),
+    ("golden", "color_yellow"),
+    ("orange", "color_orange"),
+    ("purple", "color_purple"),
+    ("cyan", "color_cyan"),
+    // 只出现在折线图里，和蓝、紫靠明暗区分
+    ("indigo", "chart_indigo"),
+];
 
 fn is_greenish_out_key(key: &str) -> bool {
     static RE: OnceLock<Regex> = OnceLock::new();
