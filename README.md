@@ -78,7 +78,7 @@ Telegram 三个客户端的主题格式互不通用，所以每个平台一份�
   安卓版每个主题约 120 种颜色，Telegram 自带的默认主题是 398 种。
   群聊昵称、头像、文件类型、代码高亮、统计图表、Premium 渐变也都换成了同一色系的莫兰迪色，没有 Telegram 原版的高饱和蓝绿。
 - **深色界面也跟着变**：图片查看器、语音聊天、通话这些 Telegram 永远画成深色的界面，用的是主题自己的深色和强调色。
-- **读得清**：正文和说明文字的对比度至少 4.5:1，图标和按钮上的粗体字至少 3:1；照片、贴纸、GIF 上的时间和回复文字保持白色。
+- **读得清**：正文和说明文字的对比度至少 4.5:1，图标和按钮上的粗体字至少 3:1，几处例外写在下面的「校验」里；照片、贴纸、GIF 上的时间和回复文字保持白色。
   未选中的单选圈、复选框清楚可见；同一个元素在浅色和深色主题里用同一种角色色。
 
 | 聊天细节 | 深色界面 |
@@ -93,6 +93,8 @@ Telegram 三个客户端的主题格式互不通用，所以每个平台一份�
 
 - **对比度**：每个主题检查 401 组颜色搭配（安卓 268、电脑 74、iPhone 59）。每一组都在客户端源码里核实过确实会画在一起，
   不是按名字猜的；清单和各自的要求在 [`pairs.rs`](generator/src/pairs.rs)。
+- **已知的例外**：有几处 Telegram 把同一个颜色用在差别很大的两种底色上，没法两头都顾到。黄昏安卓版主按钮上的白字是 3.7:1；
+  复古雨云里，图片查看器弹窗的红色「取消」是 3.1:1，电脑版群通话里链接预览的小字不到 2:1。
 - **键名**：每个颜色项都在 Telegram 当前的键表里（Android `ThemeColors.java`、电脑 `colors.palette`），而且一个不漏，
   不会落回 Telegram 的默认颜色。
 - **格式**：每一行都能被 Telegram 的解析方式读出来；iPhone 文件的结构和 Telegram-iOS 的主题解码器逐项对过。
@@ -115,7 +117,7 @@ Telegram 三个客户端的主题格式互不通用，所以每个平台一份�
 
 ## 更新记录
 
-- **v1.1.0**（2026-12-26）：对照三个客户端的源码，逐个核对每种颜色画在什么底色上，把看不清的地方都改了。
+- **v1.1.0**（2026-12-26）：对照三个客户端的源码，核对颜色实际画在什么底色上，改掉了一批看不清的地方。
   - 两款主题：紧凑模式的消息时间、静音聊天和文件夹的未读数、搜索框的提示字更清楚；
   - 复古雨云：iPhone 密码锁界面的白色数字和按钮原来压在浅色底上，几乎看不见，现在换成深色底；
     下拉归档的提示条、红色文字、日期、输入框的提示字、录音试听条也更清楚；
@@ -214,6 +216,9 @@ chats, calls) follow the theme too.
 - 401 colour pairs per theme (268 Android, 74 desktop, 59 iOS) meet their contrast target. Each pair was confirmed in the
   app's source, not guessed from names; the list is in [`pairs.rs`](generator/src/pairs.rs). Body and secondary text need
   4.5:1, icons and bold button labels at least 3:1.
+- Known exceptions, where Telegram uses one colour on two very different surfaces: white text on Dusk's main Android button is
+  3.7:1; in Retro Raincloud the red Cancel in the photo viewer's dialog is 3.1:1, and the small text of link previews inside
+  desktop group calls is below 2:1.
 - Every key exists in Telegram's current key lists and none is left out, so nothing falls back to a stock colour.
 - Every line parses, and the iOS files match the structure of Telegram-iOS's theme decoder.
 - No colour comes within ΔE 15 of Telegram's own blues, and on Android and desktop no vivid colour stays within ΔE 3 of its
@@ -228,8 +233,8 @@ glass background and the unselected tab labels. If you see blue anywhere else, p
 
 **Changes**
 
-- **v1.1.0** (2026-12-26): every colour was checked against the surface the apps really draw it on, and what was hard to read is
-  fixed. Both themes: compact-mode times, muted and folder counters, search placeholders. Retro Raincloud: the iPhone passcode
+- **v1.1.0** (2026-12-26): colours were checked against the surfaces the apps really draw them on, and a batch of hard-to-read
+  spots is fixed. Both themes: compact-mode times, muted and folder counters, search placeholders. Retro Raincloud: the iPhone passcode
   screen, the archive bar, red text, dates and placeholders. Dusk: unread counters, red buttons, desktop main buttons and file
   icons, plus 6 Android and 51 desktop colours that were missing and fell back to Telegram's defaults. Charts, storage usage, the
   Premium star, gift ribbons and code blocks now use the theme's own colours, and some default avatars are softer. The previews
