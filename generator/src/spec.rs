@@ -1,4 +1,4 @@
-/// 主题设计规格、调色板计算、重着色、暗色化与 4 点自由渐变壁纸渲染（对应 `gen.py` 上半部分）。
+//! 主题设计规格、调色板计算、重着色、暗色化与 4 点自由渐变壁纸渲染。
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
@@ -406,13 +406,13 @@ pub fn all_themes() -> Vec<ThemeSpec> {
 
 pub fn avatar_tone_hex(col: &str) -> &'static str {
     match col {
-        "Red" => "#d06478",
-        "Orange" => "#d58a55",
-        "Violet" => "#8a6fd2",
-        "Green" => "#47a08a",
+        "Red" => "#c9667a",
+        "Orange" => "#c57841",
+        "Violet" => "#9076bd",
+        "Green" => "#459c87",
         "Cyan" => "#4993a2",
         "Blue" => "#6e6fbc",
-        "Pink" => "#c665b0",
+        "Pink" => "#b9689f",
         "Yellow" => "#c9a046",
         _ => panic!("unknown avatar tone {col}"),
     }

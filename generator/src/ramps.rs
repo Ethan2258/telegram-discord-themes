@@ -1,4 +1,4 @@
-/// 设计 Token 色阶（中性 / 强调 / 语义色）与 CIELAB 距离颜色吸附器（精确对应 `ramps.py`）。
+//! 设计 Token 色阶（中性 / 强调 / 语义色）与 CIELAB 距离颜色吸附器。
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
@@ -328,7 +328,7 @@ const PROTECTED: &[&str] = &[
     // 支付和钱包
     r"wallet_|wallet(Title|Top|Balance)|credits|currency|paymentsTip|passport",
     // 压着白字的彩色底
-    r"color_|settingsIconBg|chat_attach\w*Background$|chat_attachContactText|msgFile\dBg|stickerPan|outdat",
+    r"color_|settingsIconBg|fill_RedNormal$|chat_attach\w*Background$|chat_attachContactText|msgFile\dBg|stickerPan|outdat",
     r"botKb\w*(Primary|Danger|Success)Bg|trayCounterBg$|titleButtonCloseBg\w*Over$",
 ];
 
@@ -341,8 +341,8 @@ pub fn is_protected(key: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::color::{contrast_f, hexc, WHITE};
-    use crate::spec::{all_themes, ThemeSpec};
+    use crate::color::{contrast_f, hexc, mix, WHITE};
+    use crate::spec::{all_themes, avatar_pair, ThemeSpec};
 
     fn snapped(spec: &ThemeSpec, tokens: &[(&str, &str)]) -> Vec<String> {
         let tones: Vec<&str> = spec.tones.iter().map(|&(_, v)| v).collect();
@@ -384,6 +384,16 @@ mod tests {
             moved.extend(snapped(&spec, &tokens));
         }
         assert!(moved.is_empty(), "{moved:#?}");
+    }
+
+    /// 默认头像上的白色首字母，压在渐变中间那一段上。
+    #[test]
+    fn avatar_letters_are_readable() {
+        for col in ["Red", "Orange", "Violet", "Green", "Cyan", "Blue", "Pink"] {
+            let (top, bottom) = avatar_pair(col);
+            let r = contrast_f(WHITE, mix(top, bottom, 0.5));
+            assert!(r >= 3.0, "{col}: {r:.2}");
+        }
     }
 
     #[test]

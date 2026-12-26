@@ -1,4 +1,4 @@
-/// Android `.attheme` 主题构建器（精确对应 `gen.py` Android 部分）。
+//! Android `.attheme` 主题构建器。
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -143,7 +143,6 @@ fn android_details(spec: &ThemeSpec, p: &Palette, a: RgbF, on: RgbF) -> IndexMap
     for k in [
         "windowBackgroundWhiteHintText",
         "dialogTextHint",
-        "dialogSearchHint",
         "actionBarDefaultSearchPlaceholder",
         "chat_messagePanelHint",
         "dialogTextGray4",
@@ -155,7 +154,6 @@ fn android_details(spec: &ThemeSpec, p: &Palette, a: RgbF, on: RgbF) -> IndexMap
         "chat_emojiPanelStickerSetName",
         "chat_emojiPanelStickerSetNameIcon",
         "chat_emojiBottomPanelIcon",
-        "chat_emojiSearchIcon",
         "chat_messagePanelCancelInlineBot",
         "key_chat_messagePanelVoiceLock",
         "chat_recordTime",
@@ -189,6 +187,14 @@ fn android_details(spec: &ThemeSpec, p: &Palette, a: RgbF, on: RgbF) -> IndexMap
         put(k, ColorVal::rgb(ter));
     }
     put("groupcreate_sectionText", ColorVal::rgb(p.get("muted")));
+    // 搜索框的底色比弹窗深一档，提示字和放大镜也要跟着深一档
+    for k in ["dialogSearchHint", "chat_emojiSearchIcon"] {
+        put(k, ColorVal::rgb(p.get("muted")));
+    }
+    // 已选成员胶囊上的小叉，画在默认头像偏亮的那个颜色上，两款主题都用深色
+    if !d {
+        put("groupcreate_spanDelete", ColorVal::rgb(p.get("normal")));
+    }
 
     // 当文字用的红和绿（删除、退出登录、"用户名可用"、加密聊天）：浅色主题要比图标用的深一档
     for k in ["text_RedRegular", "chats_draft"] {
@@ -212,7 +218,6 @@ fn android_details(spec: &ThemeSpec, p: &Palette, a: RgbF, on: RgbF) -> IndexMap
     for k in [
         "telegram_color",
         "chats_unreadCounter",
-        "chats_tabUnreadActiveBackground",
         "topics_unreadCounter",
         "chat_goDownButtonCounterBackground",
         "windowBackgroundChecked",
@@ -224,6 +229,8 @@ fn android_details(spec: &ThemeSpec, p: &Palette, a: RgbF, on: RgbF) -> IndexMap
         "location_sendLocationBackground",
         "passport_authorizeBackground",
         "picker_badge",
+        // 机器人菜单按钮、日历里选中的日期、录音时的圆
+        "chat_messagePanelVoiceBackground",
     ] {
         put(k, ColorVal::rgb(fill));
     }
@@ -422,7 +429,8 @@ fn android_details(spec: &ThemeSpec, p: &Palette, a: RgbF, on: RgbF) -> IndexMap
     ov
 }
 
-/// 紧凑模式（聊天设置 → 紧凑模式）：没有壁纸和收到消息的气泡，消息直接排在纯色背景上，最像 Discord。
+/// 紧凑模式：没有壁纸和收到消息的气泡，消息直接排在纯色背景上，最像 Discord。
+/// 和 AI 机器人聊天时固定用它，其他聊天要在调试菜单里打开（设置页底部连点两次版本号 → Compact Mode）。
 ///
 /// 规则照搬 `Theme.java` 给带强调色主题用的那套：自己的消息沿用普通气泡的底色和强调色，
 /// 收到的消息、日期条、按钮画在 `chat_compact_background` 上。Telegram 的默认值是纯黑白，不跟主题。
@@ -835,7 +843,15 @@ fn android_overrides(
     put("profile_title", ColorVal::rgb(p.get("header")));
     put("profile_actionBackground", ColorVal::rgb(brand));
     put("profile_actionIcon", ColorVal::rgb(WHITE));
-    put("profile_actionPressedBackground", ColorVal::rgb(brand_dark));
+    // 新版资料页不再显示这个按钮，只剩抽奖结果的提示条用它当底，上面是正文色（BoostDialogs）
+    put(
+        "profile_actionPressedBackground",
+        if d {
+            ColorVal::rgb(p.get("fill_over"))
+        } else {
+            ColorVal::from_hex(spec.saved_avatar[0])
+        },
+    );
     put("profile_status", ColorVal::rgb(p.get("online")));
 
     // chat list
@@ -886,9 +902,10 @@ fn android_overrides(
     put("chats_menuTopShadow", ColorVal::rgb(p.get("divider")));
     put("chats_menuTopShadowCats", ColorVal::rgb(p.get("divider")));
     put("chats_tabUnreadActiveBackground", ColorVal::rgb(brand));
+    // 文件夹未读数的数字用背景色画（FilterTabsView、MainTabsActivity），深色主题里底色要亮，不能和压白字的角标共用
     put(
         "chats_tabUnreadUnactiveBackground",
-        ColorVal::rgb(p.get("muted_badge")),
+        ColorVal::rgb(p.get("tertiary")),
     );
     put(
         "chats_archiveBackground",
@@ -941,6 +958,7 @@ fn android_overrides(
     );
     put("chat_messagePanelCursor", ColorVal::rgb(brand));
     put("chat_recordedVoiceBackground", ColorVal::rgb(brand));
+    put("chat_recordVoiceCancel", ColorVal::rgb(p.get("brand")));
     put("chat_emojiPanelBackground", ColorVal::rgb(p.get("panel")));
     put("chat_emojiPanelIcon", ColorVal::rgb(p.get("interactive")));
     put("chat_emojiPanelIconSelected", ColorVal::rgb(brand));
@@ -1256,7 +1274,11 @@ fn android_overrides(
     put("chat_status", ColorVal::rgb(p.get("brand")));
     put("text_RedRegular", ColorVal::rgb(p.get("danger")));
     put("text_RedBold", ColorVal::rgb(p.get("danger")));
-    put("fill_RedNormal", ColorVal::rgb(p.get("danger")));
+    // 红底按钮和底栏的出错角标压白字，未接来电的箭头又直接画在列表和气泡上
+    put(
+        "fill_RedNormal",
+        ColorVal::rgb(fill_for_white(p.get("danger"), 4.4)),
+    );
     put(
         "fill_RedDark",
         ColorVal::rgb(mix(BLACK, p.get("danger"), 0.15)),
@@ -1275,9 +1297,10 @@ fn android_overrides(
     put("chat_inBubbleLocationPlaceholder", ColorVal::rgba(a, 0x1e));
     // 只出现在永远深色的图片查看器和编辑器里，两款主题都用在深底上看得清的雾紫
     put("chat_editMediaButton", ColorVal::from_hex("#7c82b8"));
+    // 录音条裁掉的两端和中间的时长标签，压白字，要比录音条本身深
     put(
         "chat_recordedVoiceDarkerBackground",
-        ColorVal::rgb(mix(a, p.get("bubble_out"), 0.5)),
+        ColorVal::rgb(spec.brand_dark()),
     );
     put("chat_inTextSelectionHighlight", ColorVal::rgba(a, 0x40));
     put("chat_textSelectBackground", ColorVal::rgba(a, 0x40));
@@ -1290,14 +1313,8 @@ fn android_overrides(
     put("switchTrackBlueChecked", ColorVal::rgb(a));
     put("switchTrackBlueThumb", ColorVal::rgb(WHITE));
     put("switchTrackBlueThumbChecked", ColorVal::rgb(WHITE));
-    put(
-        "chat_inCodeBackground",
-        ColorVal::rgb(if d {
-            WHITE
-        } else {
-            mix(a, p.get("muted"), 0.5)
-        }),
-    );
+    // 代码块左边的竖线，底色是它的 10%
+    put("chat_inCodeBackground", ColorVal::rgb(p.get("brand")));
     put(
         "sharedMedia_photoPlaceholder",
         ColorVal::rgb(if d { p.get("raised") } else { p.get("sunken") }),

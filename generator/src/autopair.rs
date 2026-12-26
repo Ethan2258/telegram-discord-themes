@@ -1,4 +1,4 @@
-/// 自动前景/背景键配对规则（精确对应 `autopair.py`）。
+//! 自动前景/背景键配对规则。
 use std::collections::HashSet;
 use std::sync::OnceLock;
 
@@ -51,7 +51,7 @@ pub fn tokens(name: &str) -> Vec<&str> {
     out
 }
 
-/// 精确等价于 `autopair.py` 中的 `SKIP`（单独处理 `Line(?!ar)` 负向前瞻）。
+/// 名字里带这些词的键不参与配对（`Line(?!ar)` 的负向前瞻单独处理）。
 pub fn is_skip(name: &str) -> bool {
     static RE: OnceLock<Regex> = OnceLock::new();
     let re = RE.get_or_init(|| {

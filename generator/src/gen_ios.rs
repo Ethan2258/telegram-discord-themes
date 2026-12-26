@@ -1,4 +1,4 @@
-/// iOS `.tgios-theme` 生成器（精确对应 `gen.py` 的 `build_ios`）。
+//! iOS `.tgios-theme` 生成器。
 use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};

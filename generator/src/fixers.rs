@@ -1,4 +1,4 @@
-/// 三端自动对比度修复器（Android、Desktop、iOS，精确对应 `fixers.py`）。
+//! 三端自动对比度修复器（Android、Desktop、iOS）。
 use std::collections::{HashMap, HashSet};
 use std::sync::OnceLock;
 

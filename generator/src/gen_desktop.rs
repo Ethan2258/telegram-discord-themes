@@ -1,4 +1,4 @@
-/// Desktop `.tdesktop-theme` 主题构建器（精确对应 `gen.py` Desktop 部分）。
+//! Desktop `.tdesktop-theme` 主题构建器。
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::io::Write;

@@ -1,5 +1,5 @@
-/// 全量主题校验器：覆盖键名、格式、WCAG 对比度、媒体暗底、Telegram 默认蓝 ΔE≥15、
-/// 残留原色检查及 `--same-as` 逐字节 + 壁纸逐像素基准比对（精确对应 `check.py`）。
+//! 全量主题校验器：覆盖键名、格式、WCAG 对比度、媒体暗底、Telegram 默认蓝 ΔE≥15、
+//! 残留原色检查及 `--same-as` 逐字节 + 壁纸逐像素基准比对。
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::fs;
 use std::io::{Cursor, Read};

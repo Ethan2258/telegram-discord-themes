@@ -144,7 +144,7 @@ pub fn hls_rgb_u8(h_deg: f64, l: f64, s: f64) -> Rgb {
     ]
 }
 
-/// WCAG 相对亮度（对齐 `autopair.py` / `gen.py` / `check.py` 阈值 `0.03928`）。
+/// WCAG 相对亮度（阈值用 `0.03928`）。
 #[inline]
 pub fn lum_f(c: RgbF) -> f64 {
     let f = |x: f64| {

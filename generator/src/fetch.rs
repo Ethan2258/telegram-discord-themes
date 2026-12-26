@@ -1,4 +1,4 @@
-/// 下载固定 commit（或 `--latest` 最新分支）的 Telegram 官方源文件至 `generator/upstream/`。
+//! 下载固定 commit（或 `--latest` 最新分支）的 Telegram 官方源文件至 `generator/upstream/`。
 use std::fs;
 use std::io::{Cursor, Read};
 use std::path::Path;

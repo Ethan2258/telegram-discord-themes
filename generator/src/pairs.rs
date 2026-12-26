@@ -36,6 +36,28 @@ pub const ANDROID: &[Pair] = &[
     ("telegram_color_dialogsLogo", "windowBackgroundWhite", ICON),
     ("chats_muteIcon", "windowBackgroundWhite", ICON),
     ("chats_actionIcon", "chats_actionBackground", ICON),
+    // 右下角的「新建」按钮（FragmentFloatingButton）和底栏图标上的未读数（GlassTabView）
+    ("chats_actionIcon", "featuredStickers_addButton", ICON),
+    ("#ffffff", "telegram_color", TEXT),
+    // 文件夹和标签页的未读数，数字用背景色画，像是镂空的（FilterTabsView、ViewPagerFixed、MainTabsActivity）
+    ("actionBarDefault", "chats_tabUnreadActiveBackground", LABEL),
+    (
+        "actionBarDefault",
+        "chats_tabUnreadUnactiveBackground",
+        TEXT,
+    ),
+    ("actionBarDefault", "featuredStickers_addButton", LABEL),
+    (
+        "windowBackgroundWhite",
+        "chats_tabUnreadActiveBackground",
+        LABEL,
+    ),
+    (
+        "windowBackgroundWhite",
+        "chats_tabUnreadUnactiveBackground",
+        TEXT,
+    ),
+    ("windowBackgroundWhite", "featuredStickers_unread", LABEL),
     ("glass_tabSelectedText", "glass_targetMainTabs", TEXT),
     ("glass_tabUnselected", "glass_targetMainTabs", TEXT),
     // 下拉归档时露出的整条底色，字写死为白色（PullForegroundDrawable）
@@ -96,6 +118,15 @@ pub const ANDROID: &[Pair] = &[
     ("#ffffff", "chat_attachPollBackground", SHARED),
     ("chat_attachIcon", "chat_attachGalleryBackground", ICON),
     ("chat_attachIcon", "chat_attachContactBackground", ICON),
+    // 红底按钮（转让所有权、撤销直播链接）、底栏的出错角标，以及列表和气泡里未接来电的箭头
+    ("featuredStickers_buttonText", "fill_RedNormal", LABEL),
+    ("fill_RedNormal", "windowBackgroundWhite", ICON),
+    ("fill_RedNormal", "chat_inBubble", ICON),
+    // 网页授权里的「拒绝」按钮：同一个红还要当弹窗上的文字，压白字只能到这里
+    ("featuredStickers_buttonText", "text_RedRegular", ICON),
+    // 登录页的白字按钮，同一个颜色又当「编辑」「确认」的文字
+    ("#ffffff", "changephoneinfo_image2", SHARED),
+    ("changephoneinfo_image2", "windowBackgroundWhite", SHARED),
     // 标题栏和设置
     ("actionBarDefaultTitle", "actionBarDefault", TEXT),
     ("actionBarDefaultIcon", "actionBarDefault", ICON),
@@ -264,6 +295,55 @@ pub const ANDROID: &[Pair] = &[
     ("dialogEmptyImage", "dialogBackground", ICON),
     ("buttonNeutral", "dialogBackground", VISIBLE),
     ("dialogTextBlack", "buttonNeutral", TEXT),
+    // 抽奖结果的提示条（BoostDialogs）
+    ("dialogTextBlack", "profile_actionPressedBackground", TEXT),
+    ("dialogSearchText", "dialogSearchBackground", TEXT),
+    ("dialogSearchHint", "dialogSearchBackground", TEXT),
+    ("dialogSearchIcon", "dialogSearchBackground", ICON),
+    // 弹窗里的明细表格（TableView），深色主题的表头是半透明的
+    (
+        "windowBackgroundWhiteBlackText",
+        "table_background/dialogBackground",
+        TEXT,
+    ),
+    (
+        "windowBackgroundWhiteGrayText",
+        "table_background/dialogBackground",
+        TEXT,
+    ),
+    (
+        "windowBackgroundWhiteLinkText",
+        "table_background/dialogBackground",
+        TEXT,
+    ),
+    // 已选成员的胶囊，小叉画在默认头像的颜色上（GroupCreateSpan）
+    ("groupcreate_spanText", "groupcreate_spanBackground", TEXT),
+    ("groupcreate_spanDelete", "avatar_backgroundRed", ICON),
+    ("groupcreate_spanDelete", "avatar_backgroundOrange", ICON),
+    ("groupcreate_spanDelete", "avatar_backgroundViolet", ICON),
+    ("groupcreate_spanDelete", "avatar_backgroundGreen", ICON),
+    ("groupcreate_spanDelete", "avatar_backgroundCyan", ICON),
+    ("groupcreate_spanDelete", "avatar_backgroundBlue", ICON),
+    ("groupcreate_spanDelete", "avatar_backgroundPink", ICON),
+    // 发送位置
+    (
+        "location_sendLocationIcon",
+        "location_sendLocationBackground",
+        ICON,
+    ),
+    (
+        "location_sendLiveLocationIcon",
+        "location_sendLiveLocationBackground",
+        ICON,
+    ),
+    ("location_sendLocationText", "dialogBackground", TEXT),
+    ("location_sendLiveLocationText", "dialogBackground", TEXT),
+    ("location_actionIcon", "location_actionBackground", ICON),
+    (
+        "location_actionActiveIcon",
+        "location_actionBackground",
+        ICON,
+    ),
     ("player_time", "player_background", TEXT),
     ("player_progressBackground", "player_background", VISIBLE),
     ("undo_infoColor", "undo_background", TEXT),
@@ -276,6 +356,7 @@ pub const ANDROID: &[Pair] = &[
     ("chat_inFileInfoText", "chat_inBubble", TEXT),
     ("chat_inReplyNameText", "chat_inBubble", TEXT),
     ("chat_inInstant", "chat_inBubble", TEXT),
+    ("chat_inCodeBackground", "chat_inBubble", ICON),
     ("chat_inMediaIcon", "chat_inLoader", ICON),
     ("chat_inAudioSeekbar", "chat_inBubble", VISIBLE),
     ("chat_inVoiceSeekbar", "chat_inBubble", VISIBLE),
@@ -324,7 +405,65 @@ pub const ANDROID: &[Pair] = &[
         "chat_emojiPanelBackground",
         TEXT,
     ),
+    ("chat_emojiSearchIcon", "chat_emojiSearchBackground", TEXT),
+    ("chat_gifSaveHintText", "chat_gifSaveHintBackground", TEXT),
+    // 发送按钮、机器人菜单按钮和日历里选中的日期
+    (
+        "chat_messagePanelVoicePressed",
+        "chat_messagePanelSend",
+        ICON,
+    ),
+    (
+        "chat_messagePanelVoicePressed",
+        "chat_messagePanelVoiceBackground",
+        ICON,
+    ),
+    (
+        "chat_messagePanelVoiceDuration",
+        "chat_messagePanelVoiceBackground",
+        TEXT,
+    ),
+    ("#ffffff", "chat_messagePanelVoiceBackground", TEXT),
+    // 录音：计时、「取消」、锁，以及录完后的试听条（RecordedAudioPlayerView）
+    ("chat_recordTime", "chat_messagePanelBackground", TEXT),
+    (
+        "chat_recordVoiceCancel",
+        "chat_messagePanelBackground",
+        TEXT,
+    ),
+    (
+        "glass_defaultIcon",
+        "key_chat_messagePanelVoiceLockBackground",
+        ICON,
+    ),
+    (
+        "chat_recordedVoiceProgressInner",
+        "chat_recordedVoiceBackground",
+        ICON,
+    ),
+    (
+        "chat_recordedVoiceProgressInner",
+        "chat_recordedVoiceDarkerBackground",
+        TEXT,
+    ),
+    (
+        "chat_recordedVoicePlayPause",
+        "chat_recordedVoiceDarkerBackground",
+        ICON,
+    ),
+    (
+        "chat_recordedVoiceProgress",
+        "chat_recordedVoiceBackground",
+        VISIBLE,
+    ),
+    (
+        "chat_recordedVoiceDarkerBackground",
+        "chat_recordedVoiceBackground",
+        VISIBLE,
+    ),
+    ("#ffffff", "inappPlayerPlayPause", ICON),
     // 永远深色的语音聊天和图片查看器
+    ("dialogFloatingIcon", "chat_editMediaButton", ICON),
     ("voipgroup_nameText", "voipgroup_listViewBackground", TEXT),
     (
         "voipgroup_actionBarItems",
