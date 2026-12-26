@@ -1,23 +1,23 @@
-/// 主生成编排器：构建两款主题的三端产物与 `palette.json`（对应 `gen.py` `main()`）。
-use std::fs;
+//! 主生成编排器：构建两款主题的三端产物。
+use std::fs::{self, File};
+use std::io::Read;
 use std::path::Path;
 
 use indexmap::IndexMap;
 use serde_json::{json, Value};
+use zip::ZipArchive;
 
 use crate::gen_android::build_android;
 use crate::gen_desktop::build_desktop;
 use crate::gen_ios::build_ios;
 use crate::ramps::Snapper;
-use crate::spec::{all_themes, build_palette, ColorVal};
+use crate::spec::{all_themes, build_palette};
 
 pub fn run_gen(gen_dir: &Path, upstream_dir: &Path, out_dir: &Path) -> Result<(), String> {
     if !upstream_dir.join("ThemeColors.java").is_file() {
         return Err("Telegram sources missing: run `tg-theme fetch` first.".to_string());
     }
     fs::create_dir_all(out_dir).map_err(|e| format!("failed to create out dir: {e}"))?;
-
-    let mut summary: IndexMap<String, Value> = IndexMap::new();
 
     for spec in all_themes() {
         let wall4 = spec.wall4();
@@ -27,72 +27,68 @@ pub fn run_gen(gen_dir: &Path, upstream_dir: &Path, out_dir: &Path) -> Result<()
         let snap_spec = spec.to_snap_spec(&tones_vals, &names_vals);
 
         let mut snapper_a = Snapper::new(&snap_spec);
-        let (a_path, a_count) =
-            build_android(&spec, &p, &wall4, upstream_dir, out_dir, &mut snapper_a)?;
+        let (_, a_count) = build_android(&spec, &p, &wall4, upstream_dir, out_dir, &mut snapper_a)?;
 
         let mut snapper_d = Snapper::new(&snap_spec);
-        let (d_path, d_count) =
-            build_desktop(&spec, &p, &wall4, upstream_dir, out_dir, &mut snapper_d)?;
+        let (_, d_count) = build_desktop(&spec, &p, &wall4, upstream_dir, out_dir, &mut snapper_d)?;
 
         let mut snapper_i = Snapper::new(&snap_spec);
         build_ios(&spec, &p, &wall4, gen_dir, out_dir, &mut snapper_i)?;
 
-        // 写出 palette.json 供离线示意图脚本读取
-        let mut p_json: IndexMap<String, Value> = IndexMap::new();
-        for (k, &rgb) in &p.rgb {
-            p_json.insert(k.clone(), Value::String(ColorVal::rgb(rgb).to_tdesk_hex()));
-        }
-        p_json.insert(
-            "sel_overlay".into(),
-            Value::String(ColorVal::from_rgba_u8(p.sel_overlay).to_tdesk_hex()),
-        );
-        p_json.insert(
-            "service".into(),
-            Value::String(ColorVal::from_rgba_u8(p.service).to_tdesk_hex()),
-        );
-        p_json.insert("wall4".into(), json!(wall4));
-        p_json.insert("out_grad".into(), json!(spec.out_grad));
-        p_json.insert("accent".into(), json!(spec.accent));
-        p_json.insert("title_color".into(), json!(spec.title_color));
-        p_json.insert("on_accent".into(), json!(spec.on_accent));
-        p_json.insert("out_accent".into(), json!(spec.out_accent));
-        p_json.insert("out_text2".into(), json!(spec.out_text2));
-        p_json.insert("saved_avatar".into(), json!(spec.saved_avatar));
-        p_json.insert("accent_dark".into(), json!(spec.accent_dark));
-        let names_map: IndexMap<&str, &str> = spec.names.into_iter().collect();
-        let tones_map: IndexMap<&str, &str> = spec.tones.into_iter().collect();
-        p_json.insert("names".into(), json!(names_map));
-        p_json.insert("dark".into(), json!(spec.dark));
-        p_json.insert("tones".into(), json!(tones_map));
-        p_json.insert("out_text".into(), json!(spec.out_text));
-        p_json.insert("out_ctl".into(), json!(spec.out_ctl));
-        p_json.insert("out_ctl_on".into(), json!(spec.out_ctl_on));
-        let bg_link = format!(
-            "https://t.me/bg/{}",
-            wall4
-                .iter()
-                .map(|c| c.trim_start_matches('#').to_ascii_lowercase())
-                .collect::<Vec<_>>()
-                .join("~")
-        );
-        p_json.insert("bg_link".into(), json!(bg_link));
-
-        summary.insert(
-            spec.key.to_string(),
-            json!({
-                "android": a_path.file_name().unwrap().to_string_lossy(),
-                "desktop": d_path.file_name().unwrap().to_string_lossy(),
-                "P": p_json,
-            }),
-        );
         println!(
             "{}: {a_count} Android keys, {d_count} desktop keys -> {}",
             spec.title,
             out_dir.display()
         );
     }
-
-    let json_text = serde_json::to_string_pretty(&summary).map_err(|e| e.to_string())?;
-    fs::write(out_dir.join("palette.json"), json_text.as_bytes()).map_err(|e| e.to_string())?;
     Ok(())
+}
+
+/// 把三端成品主题的内容写进 `themes.js`，预览页（`previews/index.html`）直接读它画图，
+/// 所以预览里的每个颜色都是主题文件里真实的颜色。
+pub fn write_preview_data(theme_dir: &Path) -> Result<(), String> {
+    let read = |name: String| {
+        fs::read_to_string(theme_dir.join(&name)).map_err(|e| format!("failed to read {name}: {e}"))
+    };
+    let mut themes: IndexMap<&str, Value> = IndexMap::new();
+    for spec in all_themes() {
+        let name = format!("Discord {}", spec.title);
+        let size = |ext: &str| {
+            let file = format!("{name}.{ext}");
+            fs::metadata(theme_dir.join(&file))
+                .map(|m| m.len())
+                .map_err(|e| format!("failed to read {file}: {e}"))
+        };
+        let mut desktop = String::new();
+        File::open(theme_dir.join(format!("{name}.tdesktop-theme")))
+            .map_err(|e| e.to_string())
+            .and_then(|f| ZipArchive::new(f).map_err(|e| e.to_string()))
+            .and_then(|mut z| {
+                z.by_name("colors.tdesktop-theme")
+                    .map_err(|e| e.to_string())?
+                    .read_to_string(&mut desktop)
+                    .map_err(|e| e.to_string())
+            })
+            .map_err(|e| format!("failed to read {name}.tdesktop-theme: {e}"))?;
+        themes.insert(
+            spec.key,
+            json!({
+                "dark": spec.dark,
+                "android": read(format!("{name}.attheme"))?,
+                "ios": read(format!("{name}.tgios-theme"))?,
+                "desktop": desktop,
+                "bytes": {
+                    "android": size("attheme")?,
+                    "ios": size("tgios-theme")?,
+                    "desktop": size("tdesktop-theme")?,
+                },
+            }),
+        );
+    }
+    let text = serde_json::to_string(&themes).map_err(|e| e.to_string())?;
+    fs::write(
+        theme_dir.join("themes.js"),
+        format!("window.THEMES = {text};\n"),
+    )
+    .map_err(|e| e.to_string())
 }

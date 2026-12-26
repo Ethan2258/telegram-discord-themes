@@ -8,6 +8,8 @@
 | 电脑 | `Discord.Retro.Raincloud.tdesktop-theme` | `Discord.Dusk.tdesktop-theme` |
 
 安装：把文件发到 Telegram「收藏夹」，在设备上点开，再点「应用」。
+这一版改了什么，见[更新记录](https://github.com/Ethan2258/telegram-discord-themes#更新记录)。
 
 **Download `Discord-Telegram-Themes.zip`** for both themes on all three platforms, or just the file for your device.
 Install: send it to Saved Messages, open it on that device, tap Apply.
+What changed: see the [README](https://github.com/Ethan2258/telegram-discord-themes#english).

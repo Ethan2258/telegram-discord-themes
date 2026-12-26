@@ -1,4 +1,4 @@
-/// 打包下载合集 `Discord-Telegram-Themes.zip`（固定时间戳，确定性构建，对应 `package.py`）。
+//! 打包下载合集 `Discord-Telegram-Themes.zip`（固定时间戳，确定性构建）。
 use std::fs::{self, File};
 use std::io::Write;
 use std::path::Path;
@@ -13,7 +13,13 @@ const LAYOUT: &[(&str, &str, &str)] = &[
     ("Desktop", "desktop", "tdesktop-theme"),
 ];
 const THEMES: &[&str] = &["Retro Raincloud", "Dusk"];
-const PREVIEWS: &[&str] = &["preview Retro Raincloud.png", "preview Dusk.png"];
+const PREVIEWS: &[&str] = &[
+    "preview Retro Raincloud.png",
+    "preview Dusk.png",
+    "preview iOS.png",
+    "preview Retro Raincloud desktop.png",
+    "preview Dusk desktop.png",
+];
 
 const GUIDE: &str = "Discord 风格 Telegram 主题
 ================================
@@ -34,7 +40,7 @@ Telegram 每个客户端的主题格式不同，按设备选对应文件夹里�
   复古雨云: https://t.me/bg/bfcdd7~c9cadc~aec0cc~cfd2e1
   黄昏:     https://t.me/bg/323c53~31374c~2d2839~2e2d40
 
-预览图在 Previews/ 里（按主题颜色绘制的示意图，不是真机截图）。
+预览图在 Previews/ 里（用主题文件里的颜色画的示意图，不是真机截图）。
 非官方作品，与 Discord、Telegram 无关。
 
 

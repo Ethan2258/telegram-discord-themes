@@ -1,6 +1,6 @@
 [package]
 name = "tg-theme"
-version = "1.0.2"
+version = "1.1.0"
 edition = "2021"
 license = "MIT"
 description = "Discord Retro Raincloud & Dusk theme compiler, contrast fixer, validator and packager for Telegram"

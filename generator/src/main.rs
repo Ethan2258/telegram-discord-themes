@@ -42,7 +42,7 @@ fn locate_generator_dir() -> Result<PathBuf, String> {
 
 fn usage() {
     eprintln!(
-        "Usage:\n  tg-theme fetch [--latest]\n  tg-theme gen [out_dir]\n  tg-theme check [theme_dir] [--same-as other_dir]\n  tg-theme package [themes_dir] [zip_path]"
+        "Usage:\n  tg-theme fetch [--latest]\n  tg-theme gen [out_dir]\n  tg-theme check [theme_dir] [--same-as other_dir]\n  tg-theme package [themes_dir] [zip_path]\n  tg-theme preview-data [out_dir]"
     );
 }
 
@@ -78,6 +78,13 @@ fn main() {
                 .map(PathBuf::from)
                 .unwrap_or_else(|| gen_dir.join("out"));
             gen::run_gen(&gen_dir, &upstream_dir, &out_dir)
+        }
+        "preview-data" => {
+            let out_dir = args
+                .get(1)
+                .map(PathBuf::from)
+                .unwrap_or_else(|| gen_dir.join("out"));
+            gen::write_preview_data(&out_dir)
         }
         "check" => {
             let mut pos = Vec::new();
